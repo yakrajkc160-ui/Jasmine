@@ -1,4 +1,4 @@
-name: Jasmine TTS - Scratch VITS dual-T4 training
+name: "Jasmine TTS - Real Hindi Female Voice Training"
 
 on:
   workflow_dispatch:
