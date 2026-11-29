@@ -42,7 +42,7 @@ jobs:
           printf '%s' "$KAGGLE_API_TOKEN" > "$D/kaggle_key.txt"
           chmod 600 "$D"/*
           cat > "$D/dataset-metadata.json" <<'JSON'
-          {"id":"yakrajkc/jasmine-runtime-secrets","title":"Jasmine Runtime Secrets"}
+          {"id":"yakrajkc/jasmine-runtime-secrets","title":"Jasmine Runtime Secrets","licenses":[{"name":"CC0-1.0"}]}
           JSON
           if kaggle datasets version -p "$D" -m "runtime token refresh" -r tar >/dev/null 2>&1; then
             echo "updated private dataset yakrajkc/jasmine-runtime-secrets"
