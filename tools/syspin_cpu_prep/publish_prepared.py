@@ -19,8 +19,18 @@ def say(msg):
     print(f"[{now()}] {msg}", flush=True)
 
 
-SRC = Path("/kaggle/input/jasmine-syspin-cpu-data-prep/syspin_prepared")
 DST = Path("/kaggle/working/publish_dataset")
+
+
+def find_source():
+    base = Path("/kaggle/input")
+    for p in base.iterdir():
+        say(f"INPUT_DIR {p}")
+    for p in base.rglob("metadata.csv"):
+        say(f"FOUND_METADATA {p}")
+        return p.parent
+    return None
+
 DATASET_REF = "yakrajkc/jasmine-syspin-hindi-female-cpu"
 
 
@@ -42,8 +52,9 @@ def token():
 
 
 def main():
-    if not (SRC / "metadata.csv").exists():
-        raise SystemExit(f"NO_PREPARED_DATA at {SRC}")
+    SRC = find_source()
+    if SRC is None:
+        raise SystemExit("NO_PREPARED_DATA under /kaggle/input")
     shutil.rmtree(DST, ignore_errors=True)
     DST.mkdir(parents=True)
     count = 0
