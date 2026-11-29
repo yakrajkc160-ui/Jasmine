@@ -56,8 +56,8 @@ jobs:
         run: |
           set -euo pipefail
           KDIR="$RUNNER_TEMP/jasmine-syspin-cpu-data-prep"
-          kaggle kernels push -p "$KDIR"
-          echo "PUSHED CPU kernel yakrajkc/jasmine-syspin-cpu-data-prep (enable_gpu=false)"
+          kaggle kernels push -p "$KDIR" --timeout 43200
+          echo "PUSHED CPU kernel yakrajkc/jasmine-syspin-cpu-data-prep (enable_gpu=false, timeout=43200s)"
 
       - name: Wait for CPU prep, print proof
         env:
