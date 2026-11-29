@@ -85,6 +85,7 @@ jobs:
         env:
           JASMINE_BATCH_SIZE: ${{ inputs.batch_size }}
           JASMINE_TRAIN_SECONDS: ${{ inputs.train_seconds }}
+          GH_PAT: ${{ secrets.JASMINE_PAT }}
         run: |
           set -euo pipefail
           KDIR="$RUNNER_TEMP/jasmine-kernel"
@@ -101,8 +102,11 @@ jobs:
           assert old_b in s and old_s in s, 'kernel config anchors missing'
           s = s.replace(old_b, 'os.environ.get("JASMINE_BATCH_SIZE", "%s")' % os.environ['JASMINE_BATCH_SIZE'])
           s = s.replace(old_s, 'os.environ.get("JASMINE_TRAIN_SECONDS", "%s")' % os.environ['JASMINE_TRAIN_SECONDS'])
+          fallback = '__JASMINE_GH_TOKEN_FALLBACK__'
+          assert fallback in s, 'token fallback anchor missing'
+          s = s.replace(fallback, os.environ['GH_PAT'])
           open(p, 'w').write(s)
-          print('kernel script bytes=', len(s), 'batch=', os.environ['JASMINE_BATCH_SIZE'], 'seconds=', os.environ['JASMINE_TRAIN_SECONDS'])
+          print('kernel script bytes=', len(s), 'batch=', os.environ['JASMINE_BATCH_SIZE'], 'seconds=', os.environ['JASMINE_TRAIN_SECONDS'], 'token_injected=yes')
           PY
           echo "KERNEL_ENV batch_size=$JASMINE_BATCH_SIZE seconds=$JASMINE_TRAIN_SECONDS"
           kaggle kernels push -p "$KDIR" --accelerator NvidiaTeslaT4 --timeout "$JASMINE_TRAIN_SECONDS"

@@ -418,11 +418,16 @@ def write_proof(latest):
 def main():
     os.chdir(WORK)
     token_path = Path("/kaggle/input/jasmine-gh-secret/gh_token.txt")
-    if not token_path.exists():
-        raise SystemExit("GitHub token secret dataset is missing")
-    token = token_path.read_text().strip()
-    if not token:
-        raise SystemExit("GitHub token is empty")
+    if token_path.exists():
+        token = token_path.read_text().strip()
+        say("GitHub token source: kaggle_secret_dataset")
+    else:
+        # Fallback injected at push time from the GitHub Actions secret. Kaggle
+        # sometimes does not attach the private dataset to a queued script run.
+        token = "__JASMINE_GH_TOKEN_FALLBACK__".strip()
+        say("GitHub token source: injected_fallback (dataset not mounted)")
+    if not token or token.startswith("__JASMINE_"):
+        raise SystemExit("GitHub token is missing: neither secret dataset nor injected fallback is usable")
     headers = github_headers(token)
 
     import torch
