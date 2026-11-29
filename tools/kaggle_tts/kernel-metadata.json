@@ -1,0 +1,15 @@
+{
+  "id": "yakrajkc/jasmine-tts-gpu",
+  "title": "Jasmine TTS GPU - Hindi Female Voice",
+  "code_file": "jasmine_tts_train.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": ["yakrajkc/jasmine-gh-secret"],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}

@@ -1,0 +1,182 @@
+name: "Jasmine TTS - Kaggle GPU training"
+
+on:
+  workflow_dispatch:
+    inputs:
+      train_seconds:
+        description: "Wall-clock training budget in seconds (max 18000 = 5h)"
+        required: true
+        default: "18000"
+      batch_size:
+        description: "Batch size on the free T4 x2 GPU"
+        required: true
+        default: "8"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: jasmine-kaggle-tts-gpu
+  cancel-in-progress: false
+
+jobs:
+  gpu_train:
+    name: "Fine-tune on Kaggle free T4 x2"
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+      KERNEL: yakrajkc/jasmine-tts-gpu
+      SECRET_DATASET: yakrajkc/jasmine-gh-secret
+
+    steps:
+      - name: Checkout source (skip tracked APKs)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            /*
+            !/*.apk
+            !apk/
+          sparse-checkout-cone-mode: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Kaggle CLI
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install "kaggle>=1.8.3"
+
+      - name: Check Kaggle credential
+        run: |
+          kaggle --version
+          kaggle config view
+
+      - name: Create or update private GitHub-token dataset on Kaggle
+        env:
+          GH_PAT: ${{ secrets.JASMINE_PAT }}
+        run: |
+          set -euo pipefail
+          DS_DIR="$RUNNER_TEMP/jasmine-gh-secret"
+          mkdir -p "$DS_DIR"
+          printf '%s' "$GH_PAT" > "$DS_DIR/gh_token.txt"
+          chmod 600 "$DS_DIR/gh_token.txt"
+          cat > "$DS_DIR/dataset-metadata.json" <<'JSON'
+          {
+            "title": "Jasmine GitHub token",
+            "id": "yakrajkc/jasmine-gh-secret",
+            "licenses": [{"name": "unknown"}],
+            "description": "Private token used by Jasmine TTS GPU notebook to publish checkpoints back to GitHub."
+          }
+          JSON
+          if kaggle datasets files "$SECRET_DATASET" >/dev/null 2>&1; then
+            echo "Secret dataset exists; publishing new version"
+            kaggle datasets version -p "$DS_DIR" -m "update $(date -u +%FT%TZ)" --skip-options checksum
+          else
+            echo "Creating private secret dataset"
+            kaggle datasets create -p "$DS_DIR"
+          fi
+
+      - name: Push and start Kaggle GPU kernel
+        env:
+          JASMINE_BATCH_SIZE: ${{ inputs.batch_size }}
+          JASMINE_TRAIN_SECONDS: ${{ inputs.train_seconds }}
+        run: |
+          set -euo pipefail
+          KDIR="$RUNNER_TEMP/jasmine-kernel"
+          rm -rf "$KDIR"
+          mkdir -p "$KDIR"
+          cp tools/kaggle_tts/jasmine_tts_train.py "$KDIR/"
+          cp tools/kaggle_tts/kernel-metadata.json "$KDIR/"
+          python3 - "$KDIR/jasmine_tts_train.py" <<'PY'
+          import sys
+          p = sys.argv[1]
+          s = open(p).read()
+          assert 'JASMINE_BATCH_SIZE' in s and 'JASMINE_TRAIN_SECONDS' in s
+          print('kernel script bytes=', len(s))
+          PY
+          echo "KERNEL_ENV batch_size=$JASMINE_BATCH_SIZE seconds=$JASMINE_TRAIN_SECONDS"
+          kaggle kernels push -p "$KDIR" --accelerator NvidiaTeslaT4 --timeout "$JASMINE_TRAIN_SECONDS"
+          echo "PUSHED_KERNEL=$KERNEL"
+
+      - name: Wait for Kaggle run to finish
+        run: |
+          set -u
+          for i in $(seq 1 330); do
+            OUT=$(kaggle kernels status "$KERNEL" 2>&1 | tr '[:upper:]' '[:lower:]' || true)
+            echo "poll $i: $(echo "$OUT" | tail -n 3 | tr '\n' ' ')"
+            case "$OUT" in
+              *complete*) echo "KAGGLE_STATUS=complete"; exit 0 ;;
+              *error*|*cancel*|*fail*) echo "KAGGLE_STATUS=failed"; exit 1 ;;
+            esac
+            sleep 60
+          done
+          echo "KAGGLE_STATUS=timeout"
+          exit 1
+
+      - name: Save Kaggle logs and proof
+        if: ${{ always() }}
+        run: |
+          mkdir -p kaggle_logs
+          kaggle kernels logs "$KERNEL" > kaggle_logs/kernel.log 2>&1 || true
+          grep -hE 'CHECKPOINT_SOURCE|Resuming from checkpoint|state load:|first missing keys|first unexpected keys|budget [0-9]+s reached|refusing to fake|KAGGLE_RUN_ERROR|DONE checkpoint' kaggle_logs/kernel.log | tail -120 || true
+
+      - name: Fetch Kaggle sample, report and proof from GitHub release
+        if: ${{ always() }}
+        env:
+          GH_TOKEN: ${{ secrets.JASMINE_PAT }}
+        run: |
+          set -euo pipefail
+          mkdir -p app/src/main/assets/models/tts
+          curl -sS -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/tags/jasmine-tts-hindi-female" \
+            > kaggle_logs/release.json
+          python3 - <<'PY'
+          import json, os
+          d = json.load(open('kaggle_logs/release.json'))
+          wanted = {
+            'sample-kaggle.wav': 'app/src/main/assets/models/tts/sample-kaggle.wav',
+            'training_report-kaggle.json': 'app/src/main/assets/models/tts/training_report-kaggle.json',
+            'kaggle_proof.txt': 'app/src/main/assets/models/tts/kaggle_proof.txt',
+          }
+          for a in d.get('assets', []):
+            if a['name'] in wanted:
+              print(a['name'], a['url'])
+              open(wanted[a['name']] + '.url', 'w').write(a['url'])
+          PY
+          for name in sample-kaggle.wav training_report-kaggle.json kaggle_proof.txt; do
+            TARGET="app/src/main/assets/models/tts/$name"
+            if [ -f "$TARGET.url" ]; then
+              URL=$(cat "$TARGET.url")
+              curl -sSL -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/octet-stream' "$URL" -o "$TARGET" || true
+              rm -f "$TARGET.url"
+            fi
+          done
+          ls -lh app/src/main/assets/models/tts/ || true
+
+      - name: Commit Kaggle sample and proof
+        run: |
+          set -euo pipefail
+          git config user.name "Jasmine TTS Trainer"
+          git config user.email "yakrajk56@gmail.com"
+          git add app/src/main/assets/models/tts || true
+          if git diff --cached --quiet; then
+            echo "No Kaggle asset changes to commit"
+          else
+            git commit -m "Kaggle GPU TTS run: sample, report and proof [skip ci]"
+          fi
+          git fetch origin main
+          git rebase --autostash origin/main
+          git push origin HEAD:main
+
+      - name: Summary
+        if: ${{ always() }}
+        run: |
+          echo "### Kaggle GPU TTS run" >> "$GITHUB_STEP_SUMMARY"
+          echo "- kernel: $KERNEL" >> "$GITHUB_STEP_SUMMARY"
+          echo "- requested budget: ${{ inputs.train_seconds }}s" >> "$GITHUB_STEP_SUMMARY"
+          echo "- requested batch: ${{ inputs.batch_size }}" >> "$GITHUB_STEP_SUMMARY"
+          tail -40 kaggle_logs/kernel.log 2>/dev/null >> "$GITHUB_STEP_SUMMARY" || true
