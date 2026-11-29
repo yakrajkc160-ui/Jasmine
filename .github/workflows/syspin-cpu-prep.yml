@@ -28,7 +28,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install Kaggle CLI on runner
-        run: python -m pip install -q --retries 10 kaggle
+        run: python -m pip install -q --retries 10 kaggle six protobuf
 
       - name: Build CPU kernel (inject Kaggle token at push time)
         env:
