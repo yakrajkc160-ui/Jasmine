@@ -26,7 +26,7 @@ jobs:
     timeout-minutes: 355
     env:
       KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
-      KERNEL: yakrajkc/jasmine-tts-gpu
+      KERNEL: yakrajkc/jasmine-tts-gpu-hindi-female-voice
       SECRET_DATASET: yakrajkc/jasmine-gh-secret
 
     steps:

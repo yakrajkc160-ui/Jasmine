@@ -284,7 +284,7 @@ def write_proof(latest):
 
 
 def main():
-    WORK.chdir()
+    os.chdir(WORK)
     token_path = Path("/kaggle/input/jasmine-gh-secret/gh_token.txt")
     if not token_path.exists():
         raise SystemExit("GitHub token secret dataset is missing")

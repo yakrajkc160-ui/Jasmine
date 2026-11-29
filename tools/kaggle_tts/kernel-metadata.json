@@ -1,6 +1,6 @@
 {
-  "id": "yakrajkc/jasmine-tts-gpu",
-  "title": "Jasmine TTS GPU - Hindi Female Voice",
+  "id": "yakrajkc/jasmine-tts-gpu-hindi-female-voice",
+  "title": "Jasmine TTS GPU Hindi Female Voice",
   "code_file": "jasmine_tts_train.py",
   "language": "python",
   "kernel_type": "script",
