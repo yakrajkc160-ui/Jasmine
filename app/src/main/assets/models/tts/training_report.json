@@ -1,0 +1,14 @@
+{
+  "status": "checkpointed_budget_reached",
+  "source_model": "facebook/mms-tts-hin",
+  "base_checkpoint": "/home/runner/work/_temp/jasmine-base-hin-train",
+  "final_checkpoint": "/home/runner/work/Jasmine-AI/Jasmine-AI/tools/tts_trainer/output/checkpoint-2700",
+  "dataset": "/home/runner/work/Jasmine-AI/Jasmine-AI/tools/tts_trainer/dataset_hindi_female",
+  "sample": "/home/runner/work/Jasmine-AI/Jasmine-AI/tools/tts_trainer/output_assets/sample.wav",
+  "sample_text": "नमस्ते, मैं जैस्मीन हूँ। आज आपकी क्या मदद कर सकती हूँ?",
+  "seconds": 18000,
+  "batch_size": 2,
+  "learning_rate": 2e-05,
+  "license": "CC BY-NC 4.0 (derived from Meta MMS; non-commercial)",
+  "timestamp_utc": "2026-11-28T21:43:34Z"
+}

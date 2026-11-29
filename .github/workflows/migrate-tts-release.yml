@@ -1,0 +1,49 @@
+name: "Jasmine TTS - Move checkpoint to public release"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  migrate:
+    name: "Copy real Hindi female TTS bundle from private repo"
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SRC_REPO: yakrajkc160-ui/Jasmine-AI
+      TAG: jasmine-tts-hindi-female
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download private TTS release assets
+        env:
+          GH_TOKEN: ${{ secrets.JASMINE_PAT }}
+        run: |
+          set -euo pipefail
+          mkdir -p tts-migrate
+          gh release download "$TAG" --repo "$SRC_REPO" --dir tts-migrate --clobber
+          ls -lh tts-migrate
+          sha256sum tts-migrate/* | tee tts-migrate/SHA256SUMS.txt
+
+      - name: Publish assets on public release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" --repo "$GH_REPO" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GH_REPO" \
+              --title "Jasmine Hindi Female TTS (real MMS-VITS fine-tune)" \
+              --notes "Real fine-tune of facebook/mms-tts-hin on female Hindi speech from IndicTTS (IIT Madras, CC BY 4.0). Base model license: CC BY-NC 4.0 (non-commercial). No simulated losses or fake ONNX files. Training resumes from the included checkpoint."
+          fi
+          gh release upload "$TAG" \
+            tts-migrate/jasmine-tts-hindi-female.zip \
+            tts-migrate/sample.wav \
+            tts-migrate/training_report.json \
+            tts-migrate/SHA256SUMS.txt \
+            --repo "$GH_REPO" --clobber
+          echo "### Public TTS release assets" >> "$GITHUB_STEP_SUMMARY"
+          gh release view "$TAG" --repo "$GH_REPO" >> "$GITHUB_STEP_SUMMARY"

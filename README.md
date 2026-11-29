@@ -16,7 +16,17 @@ The official **ARM64 root filesystem** image for Jasmine is published here as a 
 | --- | --- | --- |
 | `jasmine-rootfs-arm64.zip` | 641.62 MB | [Download latest release](https://github.com/yakrajkc160-ui/Jasmine/releases/latest) |
 
-> The application source code is maintained in a private repository. This public repository is for release assets and project information.
+> The Android application source stays in the private repository. This public repository also hosts the **real Hindi female TTS training pipeline**, its checkpoints and its samples.
+
+## 🗣️ Hindi female TTS
+
+The real MMS-VITS fine-tune (no fake losses, no simulated ONNX files) lives in
+`tools/tts_trainer/` and runs from the Actions workflow
+`train-tts.yml`. Each run resumes from the newest checkpoint published under the
+[`jasmine-tts-hindi-female`](https://github.com/yakrajkc160-ui/Jasmine/releases/tag/jasmine-tts-hindi-female)
+release, so training accumulates across runs instead of restarting.
+
+Derived weights are non-commercial: `facebook/mms-tts-hin` is `CC BY-NC 4.0`.
 
 ## ✨ Highlights
 
