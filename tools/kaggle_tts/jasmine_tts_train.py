@@ -26,6 +26,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote
 
+# Kaggle's image ships JAX built against NumPy 2.x. Transformers imports JAX
+# eagerly, which crashes with `numpy.dtype size changed` once we pin NumPy 1.x
+# for librosa/VITS. Disable TF/JAX and remove them before importing transformers.
+os.environ.setdefault("USE_TF", "0")
+os.environ.setdefault("USE_JAX", "0")
+os.environ.setdefault("TRANSFORMERS_NO_ADVISORY_WARNINGS", "1")
+
 REPO = "yakrajkc160-ui/Jasmine"
 RAW = f"https://raw.githubusercontent.com/{REPO}/main/tools/tts_trainer"
 GH_API = f"https://api.github.com/repos/{REPO}"
@@ -72,7 +79,7 @@ def pip_install():
         "transformers==4.38.2",
         "datasets==2.17.0",
         "accelerate==0.26.1",
-        "numpy<2",
+        "numpy==1.26.4",
         "Cython<3",
         "six",
         "soundfile",
@@ -85,6 +92,12 @@ def pip_install():
         "requests",
     ]
     run([sys.executable, "-m", "pip", "install", "-q", "--retries", "10", *pkgs])
+    # Remove JAX (built for NumPy 2.x) so transformers cannot import it.
+    run(
+        [sys.executable, "-m", "pip", "uninstall", "-y", "-q", "jax", "jaxlib"],
+        check=False,
+    )
+    say("pip_install complete: numpy=1.26.4 jax_removed=true")
 
 
 def preflight():
