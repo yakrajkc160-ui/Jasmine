@@ -291,8 +291,8 @@ def main():
         f"val={report.get('val_clips')} test={report.get('test_eval_clips')} sr={report.get('target_sr')}"
     )
     rows = print_gpu("before_training")
-    if len(rows) < 2:
-        raise SystemExit("STOP: fewer than 2 T4 GPUs visible")
+    if len(rows) < 1:
+        raise SystemExit("STOP: no T4 GPU visible")
 
     h = gh_headers()
     cont = resume_newest(h) if h else "none"
@@ -304,8 +304,8 @@ def main():
             "JASMINE_DATA_DIR": str(DATA),
             "JASMINE_OUT_DIR": str(OUT),
             "JASMINE_CONTINUE_PATH": "" if cont == "none" else cont,
-            "JASMINE_BATCH": os.environ.get("JASMINE_BATCH", "16"),
-            "CUDA_VISIBLE_DEVICES": "0,1",
+            "JASMINE_BATCH": os.environ.get("JASMINE_BATCH", "8"),
+            "CUDA_VISIBLE_DEVICES": "0",
             "PYTHONUNBUFFERED": "1",
         }
     )
@@ -318,7 +318,7 @@ def main():
         "--script",
         str(TRAIN_SCRIPT),
         "--gpus",
-        "0,1",
+        "0",
     ]
     say(f"TRAIN_CMD {' '.join(cmd)}")
     proc = subprocess.Popen(cmd, env=env, stdout=lf, stderr=subprocess.STDOUT)
@@ -332,8 +332,8 @@ def main():
         time.sleep(30)
     rows = print_gpu("after_300s")
     active = [r for r in rows if r["mem_mib"] > 100]
-    if len(active) < 2:
-        say(f"GPU_PROOF FAILED: only {len(active)} GPU(s) have memory allocated")
+    if len(active) < 1:
+        say(f"GPU_PROOF FAILED: no GPU memory allocated")
         say("TRAIN_LOG_TAIL " + " | ".join(tail_log(log_path, 20)))
         proc.terminate()
         raise SystemExit(2)
