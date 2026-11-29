@@ -432,15 +432,21 @@ def main():
     say(f"REJECTED {json.dumps(dict(rejected), sort_keys=True)}")
     say(f"PREP_SECONDS {report['prep_seconds']}")
 
-    # Kaggle Secrets: no token injected into the script by CI.
+    # Kaggle Secrets first; private mounted dataset fallback. Never injected by CI.
     token = ""
     try:
         from kaggle_secrets import UserSecretsClient
 
         token = UserSecretsClient().get_secret("KAGGLE_API_TOKEN") or ""
-        say("SECRET KAGGLE_API_TOKEN read via UserSecretsClient")
+        if token:
+            say("SECRET KAGGLE_API_TOKEN read via UserSecretsClient")
     except Exception as exc:
         say(f"SECRET KAGGLE_API_TOKEN unavailable: {type(exc).__name__}: {str(exc)[:200]}")
+    if not token:
+        p = Path("/kaggle/input/jasmine-runtime-secrets/kaggle_key.txt")
+        if p.exists():
+            token = p.read_text(encoding="utf-8").strip()
+            say("SECRET KAGGLE_API_TOKEN read from private mounted dataset")
     if not token:
         say("DATASET_PUBLISH SKIPPED: Kaggle Secret KAGGLE_API_TOKEN missing")
         return

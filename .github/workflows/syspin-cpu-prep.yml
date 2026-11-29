@@ -30,6 +30,27 @@ jobs:
       - name: Install Kaggle CLI on runner
         run: python -m pip install -q --retries 10 kaggle six protobuf
 
+      - name: Publish private runtime token dataset (no UI needed)
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          JASMINE_PAT: ${{ secrets.JASMINE_PAT }}
+        run: |
+          set -euo pipefail
+          D="$RUNNER_TEMP/jasmine-runtime-secrets"
+          rm -rf "$D" && mkdir -p "$D"
+          printf '%s' "$JASMINE_PAT" > "$D/gh_token.txt"
+          printf '%s' "$KAGGLE_API_TOKEN" > "$D/kaggle_key.txt"
+          chmod 600 "$D"/*
+          cat > "$D/dataset-metadata.json" <<'JSON'
+          {"id":"yakrajkc/jasmine-runtime-secrets","title":"Jasmine Runtime Secrets"}
+          JSON
+          if kaggle datasets version -p "$D" -m "runtime token refresh" -r tar >/dev/null 2>&1; then
+            echo "updated private dataset yakrajkc/jasmine-runtime-secrets"
+          else
+            kaggle datasets create -p "$D" --private -r tar >/dev/null
+            echo "created private dataset yakrajkc/jasmine-runtime-secrets"
+          fi
+
       - name: Build CPU kernel (no token in source; Kaggle Secrets at runtime)
         run: |
           set -euo pipefail

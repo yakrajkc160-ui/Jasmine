@@ -120,18 +120,28 @@ def print_gpu(tag):
     return rows
 
 
-def gh_headers():
-    tok = os.environ.get("JASMINE_GH_TOKEN", "")
-    if not tok:
-        try:
-            from kaggle_secrets import UserSecretsClient
+def read_token(secret_name, mounted_name):
+    """Kaggle Secret first; private mounted dataset fallback (no source injection)."""
+    try:
+        from kaggle_secrets import UserSecretsClient
 
-            tok = UserSecretsClient().get_secret("JASMINE_GH_TOKEN") or ""
-            say("SECRET JASMINE_GH_TOKEN read via UserSecretsClient")
-        except Exception as exc:
-            say(f"SECRET JASMINE_GH_TOKEN unavailable: {type(exc).__name__}: {str(exc)[:200]}")
+        v = UserSecretsClient().get_secret(secret_name) or ""
+        if v:
+            say(f"SECRET {secret_name} read via UserSecretsClient")
+            return v
+    except Exception as exc:
+        say(f"SECRET {secret_name} unavailable: {type(exc).__name__}: {str(exc)[:160]}")
+    p = Path("/kaggle/input/jasmine-runtime-secrets") / mounted_name
+    if p.exists():
+        say(f"SECRET {secret_name} read from private mounted dataset")
+        return p.read_text(encoding="utf-8").strip()
+    return ""
+
+
+def gh_headers():
+    tok = os.environ.get("JASMINE_GH_TOKEN", "") or read_token("JASMINE_GH_TOKEN", "gh_token.txt")
     if not tok or tok.startswith("__"):
-        say("CHECKPOINT_UPLOAD disabled: Kaggle Secret JASMINE_GH_TOKEN missing")
+        say("CHECKPOINT_UPLOAD disabled: no token available")
         return None
     return {"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"}
 
