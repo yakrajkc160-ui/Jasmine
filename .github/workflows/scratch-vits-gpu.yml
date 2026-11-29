@@ -46,7 +46,7 @@ jobs:
           if kaggle datasets version -p "$D" -m "runtime token refresh" -r tar >/dev/null 2>&1; then
             echo "updated private dataset yakrajkc/jasmine-runtime-secrets"
           else
-            kaggle datasets create -p "$D" --private -r tar >/dev/null
+            kaggle datasets create -p "$D" -r tar >/dev/null
             echo "created private dataset yakrajkc/jasmine-runtime-secrets"
           fi
 
