@@ -28,7 +28,7 @@ WORK = Path("/kaggle/working")
 OUT = WORK / "syspin_prepared"
 HF_DIR = WORK / "hf_parquet"
 RAW = OUT / "wav"
-STATE = OUT / "prep_state.json"
+STATE = OUT / "prep_state_v2.json"
 TARGET_SR = 22050
 REPO_ID = "somu9/iisc_mono_hindi_female"
 DATASET_REF = "yakrajkc/jasmine-syspin-hindi-female-cpu"
@@ -200,32 +200,39 @@ def process_one(row, normalizer):
         return None, "decode_failed", 0.0, origin
     if y.ndim > 1:
         y = y.mean(axis=1)
-    if sr != TARGET_SR:
-        try:
-            y = librosa.resample(y, orig_sr=sr, target_sr=TARGET_SR, res_type="soxr_hq")
-        except Exception:
-            y = librosa.resample(y, orig_sr=sr, target_sr=TARGET_SR, res_type="kaiser_best")
 
+    # Trim and measure at the NATIVE sample rate. pyloudnorm's default filters
+    # extend to ~15 kHz and fail at 22050 Hz (Nyquist 11025 Hz).
     yt, _ = librosa.effects.trim(y, top_db=25)
-    pad = int(0.05 * TARGET_SR)
+    pad = int(0.05 * sr)
     if pad:
         yt = np.pad(yt, (pad, pad))
-    dur = len(yt) / TARGET_SR
+    dur = len(yt) / sr
     if dur < MIN_SEC:
         return None, "too_short", dur, decoder
     if dur > MAX_SEC:
         return None, "too_long", dur, decoder
 
     try:
-        loud = pyln.Meter(TARGET_SR).integrated_loudness(yt.reshape(1, -1))
+        loud = pyln.Meter(sr).integrated_loudness(yt.reshape(1, -1))
         if not np.isfinite(loud):
-            return None, "loudness_nan", dur, decoder
+            raise ValueError("non-finite loudness")
         yt = yt * (10 ** ((TARGET_LUFS - loud) / 20.0))
     except Exception:
-        return None, "loudness_error", dur, decoder
+        # RMS fallback keeps usable speech when the BS.1770 filter is invalid.
+        rms = float(np.sqrt(np.mean(yt ** 2)))
+        if not np.isfinite(rms) or rms <= 1e-8:
+            return None, "loudness_nan", dur, decoder
+        yt = yt * (10 ** (TARGET_LUFS / 20.0)) / rms
     peak = float(np.max(np.abs(yt))) if len(yt) else 0.0
     if peak > 0.95:
         yt = yt * (0.95 / peak)
+
+    if sr != TARGET_SR:
+        try:
+            yt = librosa.resample(yt, orig_sr=sr, target_sr=TARGET_SR, res_type="soxr_hq")
+        except Exception:
+            yt = librosa.resample(yt, orig_sr=sr, target_sr=TARGET_SR, res_type="kaiser_best")
 
     text = normalize_text(row.get("text"), normalizer)
     if len(text) < 2:
