@@ -29,9 +29,7 @@ jobs:
       - name: Install Kaggle CLI on runner
         run: python -m pip install -q --retries 10 kaggle six protobuf
 
-      - name: Build GPU kernel (inject GitHub token at push time)
-        env:
-          GH_TOKEN: ${{ secrets.JASMINE_PAT }}
+      - name: Build GPU kernel (no token in source; Kaggle Secrets at runtime)
         run: |
           set -euo pipefail
           KDIR="$RUNNER_TEMP/jasmine-scratch-vits-gpu"
@@ -39,14 +37,8 @@ jobs:
           for f in jasmine_train.py train_vits.py sample.py kernel-metadata.json; do
             cp "tools/scratch_vits_gpu/$f" "$KDIR/$f"
           done
-          python - "$KDIR/jasmine_train.py" <<'PY'
-          import os, sys
-          p = sys.argv[1]
-          s = open(p, encoding="utf-8").read()
-          assert "__GH_TOKEN_PLACEHOLDER__" in s, "token placeholder missing"
-          open(p, "w", encoding="utf-8").write(s.replace("__GH_TOKEN_PLACEHOLDER__", os.environ["GH_TOKEN"]))
-          print("injected token length:", len(os.environ["GH_TOKEN"]))
-          PY
+          grep -q 'UserSecretsClient' "$KDIR/jasmine_train.py"
+          echo "no token injected into kernel source"
 
       - name: Push and start Kaggle T4x2 kernel
         env:

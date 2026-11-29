@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Jasmine TTS: SYSPIN Hindi female data prep on Kaggle CPU only.
 
-No GPU is requested by this kernel. It downloads the public CC BY 4.0 mirror
-`somu9/iisc_mono_hindi_female`, converts one parquet shard at a time to
-22.05 kHz / mono / PCM16 WAV, cleans it, writes LJSpeech metadata, and
-publishes the cleaned data as a private Kaggle dataset for GPU sessions.
+No GPU is requested by this kernel. It downloads ONE parquet shard at a time,
+converts it to 22.05 kHz / mono / PCM16 WAV, cleans it, deletes the shard
+immediately, and prints disk usage. Completed shards are recorded in state.json
+so a timed-out/failed run resumes from the next shard.
+
+Kaggle API token is read from Kaggle Secrets (UserSecretsClient), never injected
+into this script by CI.
 """
 
 import importlib.metadata as md
@@ -21,14 +24,11 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-# CI replaces this placeholder with the Kaggle API token at push time.
-# The repository itself never contains a token.
-os.environ.setdefault("JASMINE_KAGGLE_TOKEN", "__KAGGLE_TOKEN_PLACEHOLDER__")
-
 WORK = Path("/kaggle/working")
 OUT = WORK / "syspin_prepared"
 HF_DIR = WORK / "hf_parquet"
 RAW = OUT / "wav"
+STATE = OUT / "prep_state.json"
 TARGET_SR = 22050
 REPO_ID = "somu9/iisc_mono_hindi_female"
 DATASET_REF = "yakrajkc/jasmine-syspin-hindi-female-cpu"
@@ -112,18 +112,14 @@ def preflight():
     say("=== PREFLIGHT: tools (install ONLY what is missing) ===")
     ensure_bin("ffmpeg")
     ensure_bin("sox")
-    ensure_pkg("numpy")
-    ensure_pkg("scipy")
-    ensure_pkg("librosa")
-    ensure_pkg("soundfile")
-    ensure_pkg("pyloudnorm")
-    ensure_pkg("num2words")
-    ensure_pkg("indic-nlp-library", "indicnlp")
-    ensure_pkg("pandas")
-    ensure_pkg("pyarrow", "pyarrow")
-    ensure_pkg("datasets")
-    ensure_pkg("huggingface_hub")
-    ensure_pkg("coqui-tts", "TTS")  # also checked here; re-checked on GPU kernel
+    for dist, module in (
+        ("numpy", None), ("scipy", None), ("librosa", None), ("soundfile", None),
+        ("pyloudnorm", "pyln"), ("num2words", None),
+        ("indic-nlp-library", "indicnlp"), ("pandas", None),
+        ("pyarrow", "pyarrow"), ("datasets", None), ("huggingface_hub", None),
+        ("coqui-tts", "TTS"),
+    ):
+        ensure_pkg(dist, module)
     say(f"=== PREFLIGHT DONE: {len(TOOL_STATUS)} tools verified ===")
 
 
@@ -152,20 +148,56 @@ def normalize_text(text, normalizer):
     return normalizer.normalize(s).strip()
 
 
-def process_one(row, normalizer, do_stats):
+def get_audio_bytes(a):
+    """HF Audio struct may carry bytes, a path, or an HTTP src."""
+    if isinstance(a, dict):
+        raw = a.get("bytes")
+        if raw:
+            return bytes(raw), "embedded_bytes"
+        path = a.get("path") or a.get("src")
+        if isinstance(path, list) and path:
+            path = path[0].get("src") if isinstance(path[0], dict) else path[0]
+        if isinstance(path, str) and path.startswith("http"):
+            import urllib.request
+
+            with urllib.request.urlopen(path, timeout=60) as r:
+                return r.read(), "http_src"
+        if isinstance(path, str) and path:
+            p = Path(path)
+            if p.exists():
+                return p.read_bytes(), "local_path"
+    elif isinstance(a, (bytes, bytearray)):
+        return bytes(a), "raw_bytes"
+    return None, "no_audio_bytes"
+
+
+def decode_wav(raw):
+    """soundfile first, librosa/ffmpeg fallback for exotic codecs."""
+    import librosa
+    import soundfile as sf
+
+    try:
+        y, sr = sf.read(io.BytesIO(raw), dtype="float32", always_2d=True)
+        return y, sr, "soundfile"
+    except Exception:
+        y, sr = librosa.load(io.BytesIO(raw), sr=None, mono=False)
+        if getattr(y, "ndim", 1) > 1:
+            y = y.mean(axis=0)
+        return y, sr, "librosa_fallback"
+
+
+def process_one(row, normalizer):
     import librosa
     import numpy as np
     import pyloudnorm as pyln
-    import soundfile as sf
 
-    a = row.get("audio") or {}
-    raw = a.get("bytes")
+    raw, origin = get_audio_bytes(row.get("audio") or {})
     if not raw:
-        return None, "no_audio_bytes", 0.0
+        return None, "no_audio_bytes", 0.0, origin
     try:
-        y, sr = sf.read(io.BytesIO(raw), dtype="float32", always_2d=True)
+        y, sr, decoder = decode_wav(raw)
     except Exception:
-        return None, "decode_failed", 0.0
+        return None, "decode_failed", 0.0, origin
     if y.ndim > 1:
         y = y.mean(axis=1)
     if sr != TARGET_SR:
@@ -174,39 +206,60 @@ def process_one(row, normalizer, do_stats):
         except Exception:
             y = librosa.resample(y, orig_sr=sr, target_sr=TARGET_SR, res_type="kaiser_best")
 
-    # Silence trim: 25 dB gate, then 50 ms pad on both sides.
     yt, _ = librosa.effects.trim(y, top_db=25)
     pad = int(0.05 * TARGET_SR)
     if pad:
         yt = np.pad(yt, (pad, pad))
     dur = len(yt) / TARGET_SR
     if dur < MIN_SEC:
-        return None, "too_short", dur
+        return None, "too_short", dur, decoder
     if dur > MAX_SEC:
-        return None, "too_long", dur
+        return None, "too_long", dur, decoder
 
     try:
         loud = pyln.Meter(TARGET_SR).integrated_loudness(yt.reshape(1, -1))
         if not np.isfinite(loud):
-            return None, "loudness_nan", dur
+            return None, "loudness_nan", dur, decoder
         yt = yt * (10 ** ((TARGET_LUFS - loud) / 20.0))
     except Exception:
-        return None, "loudness_error", dur
+        return None, "loudness_error", dur, decoder
     peak = float(np.max(np.abs(yt))) if len(yt) else 0.0
     if peak > 0.95:
         yt = yt * (0.95 / peak)
 
     text = normalize_text(row.get("text"), normalizer)
     if len(text) < 2:
-        return None, "empty_transcript", dur
-    return (yt.astype(np.float32), text), None, dur
+        return None, "empty_transcript", dur, decoder
+    return (yt.astype(np.float32), text), None, dur, decoder
+
+
+def disk_usage(label):
+    total, used, free = shutil.disk_usage("/kaggle/working")
+    gb = 1024 ** 3
+    say(f"DISK {label} total={total/gb:.2f}GiB used={used/gb:.2f}GiB free={free/gb:.2f}GiB")
+
+
+def load_state():
+    if STATE.exists():
+        try:
+            return json.loads(STATE.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    return {"done": [], "rows_train": 0, "rows_test": 0, "rejected": {}, "seconds": 0.0,
+            "dom_clips": {}, "dom_seconds": {}, "tools": []}
+
+
+def save_state(state):
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = STATE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, STATE)
 
 
 def main():
     preflight()
 
-    import numpy as np
-    import pandas as pd
+    import pandas as pd  # noqa: F401  (parquet reader dependency)
     import pyarrow.parquet as pq
     import soundfile as sf
     from huggingface_hub import hf_hub_download, list_repo_files
@@ -216,46 +269,113 @@ def main():
     HF_DIR.mkdir(parents=True, exist_ok=True)
     normalizer = build_normalizer()
 
+    state = load_state()
+    done = set(state["done"])
+    rejected = Counter(state.get("rejected", {}))
+    dom_clips = Counter(state.get("dom_clips", {}))
+    dom_seconds = defaultdict(float, state.get("dom_seconds", {}))
+    total_seconds = float(state.get("seconds", 0.0))
+    row_offsets = {"train": int(state.get("rows_train", 0)), "test": int(state.get("rows_test", 0))}
+    t0 = time.time()
+
     say(f"HF mirror: {REPO_ID} (CC BY 4.0, IISc Bangalore / SYSPIN_S1.0)")
+    if done:
+        say(f"RESUME: {len(done)} shard(s) already completed, skipping them")
+    else:
+        say("RESUME: fresh run (no completed shards)")
+    disk_usage("start")
+
     files = list_repo_files(REPO_ID, repo_type="dataset")
     train_files = sorted(f for f in files if re.fullmatch(r"data/train-\d+-of-\d+\.parquet", f))
     test_files = sorted(f for f in files if re.fullmatch(r"data/test-\d+-of-\d+\.parquet", f))
     say(f"shards: train={len(train_files)} test={len(test_files)}")
 
-    rows_train, rows_test = [], []
-    rejected = Counter()
-    dom_clips = Counter()
-    dom_seconds = defaultdict(float)
-    total_seconds = 0.0
-    t0 = time.time()
-
-    for split, shards, sink in (("train", train_files, rows_train), ("test", test_files, rows_test)):
+    reason_sample = {}
+    sidecar = OUT / "texts.jsonl"
+    sidecar_fh = open(sidecar, "a", encoding="utf-8")
+    for split, shards in (("train", train_files), ("test", test_files)):
         for idx, fname in enumerate(shards, 1):
+            if fname in done:
+                say(f"[{split} shard {idx}/{len(shards)}] SKIP (already done)")
+                continue
             say(f"[{split} shard {idx}/{len(shards)}] downloading {fname}")
-            local = hf_hub_download(repo_id=REPO_ID, filename=fname, repo_type="dataset", local_dir=str(HF_DIR))
-            pf = pq.ParquetFile(local)
-            for batch in pf.iter_batches(batch_size=48, columns=["audio", "text", "domain"]):
-                for row in batch.to_pylist():
-                    out, reason, dur = process_one(row, normalizer, True)
-                    if reason:
-                        rejected[reason] += 1
-                        continue
-                    y, text = out
-                    stem = f"{split}_{len(sink):06d}"
-                    wav_path = RAW / f"{stem}.wav"
-                    sf.write(str(wav_path), y, TARGET_SR, subtype="PCM_16")
-                    domain = str(row.get("domain") or "UNKNOWN")
-                    sink.append((wav_path.name, text, domain, round(dur, 4)))
-                    dom_clips[domain] += 1
-                    dom_seconds[domain] += dur
-                    total_seconds += dur
-            os.remove(local)
-            say(f"[{split} shard {idx}/{len(shards)}] done: kept={len(sink)} rejected={sum(rejected.values())} elapsed={int(time.time()-t0)}s")
+            local = Path(hf_hub_download(repo_id=REPO_ID, filename=fname, repo_type="dataset", local_dir=str(HF_DIR)))
+            real = Path(os.path.realpath(local))
+            try:
+                pf = pq.ParquetFile(local)
+                for batch in pf.iter_batches(batch_size=48, columns=["audio", "text", "domain"]):
+                    for row in batch.to_pylist():
+                        out, reason, dur, origin = process_one(row, normalizer)
+                        if reason:
+                            rejected[reason] += 1
+                            reason_sample.setdefault(reason, {"text": str(row.get("text"))[:80], "origin": origin})
+                            continue
+                        y, text = out
+                        stem = f"{split}_{row_offsets[split]:06d}"
+                        row_offsets[split] += 1
+                        sf.write(str(RAW / f"{stem}.wav"), y, TARGET_SR, subtype="PCM_16")
+                        sidecar_fh.write(json.dumps({"stem": stem, "text": text}, ensure_ascii=False) + "\n")
+                        sidecar_fh.flush()
+                        domain = str(row.get("domain") or "UNKNOWN")
+                        dom_clips[domain] += 1
+                        dom_seconds[domain] += dur
+                        total_seconds += dur
+                done.add(fname)
+            finally:
+                # One shard at a time: delete immediately (follow symlink target too).
+                for p in (local, real):
+                    try:
+                        if p.exists() and p.is_file():
+                            p.unlink()
+                    except Exception:
+                        pass
+                disk_usage(f"after {split} shard {idx}/{len(shards)}")
+                state.update({
+                    "done": sorted(done), "rows_train": row_offsets["train"], "rows_test": row_offsets["test"],
+                    "rejected": dict(rejected), "seconds": total_seconds,
+                    "dom_clips": dict(dom_clips), "dom_seconds": dict(dom_seconds),
+                    "tools": [{"tool": t, "status": s, "version": v} for t, s, v in TOOL_STATUS],
+                })
+                save_state(state)
+            say(
+                f"[{split} shard {idx}/{len(shards)}] done: kept_total={sum(dom_clips.values())} "
+                f"rejected={sum(rejected.values())} reasons={dict(rejected)} elapsed={int(time.time()-t0)}s"
+            )
+            if reason_sample:
+                say(f"REJECT_SAMPLE {json.dumps(reason_sample, ensure_ascii=False)}")
+
+    sidecar_fh.close()
 
     if total_seconds / 3600.0 < 50.0:
-        raise SystemExit(f"STOP: only {total_seconds/3600.0:.3f} h prepared (< 50 h). Nothing published.")
+        say(f"STOP: only {total_seconds/3600.0:.3f} h prepared (< 50 h). Nothing published.")
+        say(f"REJECTED {json.dumps(dict(rejected), sort_keys=True)}")
+        raise SystemExit(2)
 
     # Deterministic 1.5% validation holdout from train; EVAL/test stays untouched.
+    n_train = row_offsets["train"]
+    wavs = sorted(RAW.glob("train_*.wav"))
+    sidecar = OUT / "texts.jsonl"
+    if not sidecar.exists():
+        say("STOP: texts sidecar missing (unexpected state)")
+        raise SystemExit(3)
+
+    texts = {}
+    for line in sidecar.open(encoding="utf-8"):
+        try:
+            d = json.loads(line)
+            texts[d["stem"]] = d["text"]
+        except Exception:
+            pass
+    rows_train = []
+    for w in wavs:
+        stem = w.stem
+        if stem in texts:
+            rows_train.append((w.name, texts[stem]))
+    rows_test = []
+    for w in sorted(RAW.glob("test_*.wav")):
+        if w.stem in texts:
+            rows_test.append((w.name, texts[w.stem]))
+
     n_val = max(1, int(round(len(rows_train) * VAL_FRAC)))
     stride = max(1, len(rows_train) // n_val)
     val_idx = set(range(0, len(rows_train), stride)[:n_val])
@@ -264,7 +384,7 @@ def main():
 
     def write_meta(path, rows):
         with open(path, "w", encoding="utf-8") as fh:
-            for name, text, _dom, _dur in rows:
+            for name, text in rows:
                 fh.write(f"wav/{name}|{text}\n")
 
     write_meta(OUT / "metadata.csv", train_rows)
@@ -312,13 +432,17 @@ def main():
     say(f"REJECTED {json.dumps(dict(rejected), sort_keys=True)}")
     say(f"PREP_SECONDS {report['prep_seconds']}")
 
-    # Publish cleaned data as a private Kaggle dataset. Token comes from the
-    # CI-injected env var, never from a hardcoded string in this file.
-    token = os.environ.get("JASMINE_KAGGLE_TOKEN", "")
-    if token.startswith("__KAGGLE"):
-        token = ""
+    # Kaggle Secrets: no token injected into the script by CI.
+    token = ""
+    try:
+        from kaggle_secrets import UserSecretsClient
+
+        token = UserSecretsClient().get_secret("KAGGLE_API_TOKEN") or ""
+        say("SECRET KAGGLE_API_TOKEN read via UserSecretsClient")
+    except Exception as exc:
+        say(f"SECRET KAGGLE_API_TOKEN unavailable: {type(exc).__name__}: {str(exc)[:200]}")
     if not token:
-        say("DATASET_PUBLISH SKIPPED: JASMINE_KAGGLE_TOKEN not injected")
+        say("DATASET_PUBLISH SKIPPED: Kaggle Secret KAGGLE_API_TOKEN missing")
         return
     try:
         os.environ["KAGGLE_API_TOKEN"] = token
@@ -329,12 +453,7 @@ def main():
         owner, slug = DATASET_REF.split("/")
         existing = api.dataset_list(user=owner, search=slug)
         if any(d.ref == DATASET_REF for d in (existing or [])):
-            api.dataset_create_version(
-                folder=str(OUT),
-                version_notes=f"scratch-VITS prep {now()}",
-                dir_mode="tarbo",
-                quiet=False,
-            )
+            api.dataset_create_version(folder=str(OUT), version_notes=f"scratch-VITS prep {now()}", dir_mode="tarbo", quiet=False)
             say(f"DATASET_PUBLISH updated {DATASET_REF}")
         else:
             api.dataset_create_new(folder=str(OUT), dir_mode="tarbo", public=False, quiet=False)

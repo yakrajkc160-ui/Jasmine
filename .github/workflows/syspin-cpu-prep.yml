@@ -30,25 +30,15 @@ jobs:
       - name: Install Kaggle CLI on runner
         run: python -m pip install -q --retries 10 kaggle six protobuf
 
-      - name: Build CPU kernel (inject Kaggle token at push time)
-        env:
-          KAGGLE_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+      - name: Build CPU kernel (no token in source; Kaggle Secrets at runtime)
         run: |
           set -euo pipefail
           KDIR="$RUNNER_TEMP/jasmine-syspin-cpu-data-prep"
           rm -rf "$KDIR" && mkdir -p "$KDIR"
           cp tools/syspin_cpu_prep/prep.py "$KDIR/prep.py"
           cp tools/syspin_cpu_prep/kernel-metadata.json "$KDIR/kernel-metadata.json"
-          python - "$KDIR/prep.py" <<'PY'
-          import os, sys
-          p = sys.argv[1]
-          s = open(p, encoding="utf-8").read()
-          token = os.environ["KAGGLE_TOKEN"]
-          assert "__KAGGLE_TOKEN_PLACEHOLDER__" in s, "token placeholder missing"
-          s = s.replace("__KAGGLE_TOKEN_PLACEHOLDER__", token)
-          open(p, "w", encoding="utf-8").write(s)
-          print("injected token length:", len(token))
-          PY
+          grep -q 'UserSecretsClient' "$KDIR/prep.py"
+          echo "no token injected into kernel source"
 
       - name: Push and start Kaggle CPU kernel
         env:

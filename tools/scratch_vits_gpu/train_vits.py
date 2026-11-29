@@ -3,13 +3,20 @@
 
 Random initialisation only: restore_path is always None. Called once per GPU
 by `python -m trainer.distribute --script train_vits.py --gpus "0,1"`.
+
+The character set is derived from the prepared Devanagari metadata.csv, never
+from Coqui's English defaults.
 """
 
 import os
+import sys
+import unicodedata
+from collections import Counter
+from pathlib import Path
 
 from trainer import Trainer, TrainerArgs
 
-from TTS.tts.configs.shared_configs import BaseDatasetConfig
+from TTS.tts.configs.shared_configs import BaseDatasetConfig, CharactersConfig
 from TTS.tts.configs.vits_config import VitsConfig
 from TTS.tts.datasets import load_tts_samples
 from TTS.tts.models.vits import Vits, VitsAudioConfig
@@ -20,6 +27,68 @@ DATA = os.environ["JASMINE_DATA_DIR"]
 OUT = os.environ.get("JASMINE_OUT_DIR", "/kaggle/working/run")
 CONTINUE = os.environ.get("JASMINE_CONTINUE_PATH", "")
 BATCH = int(os.environ.get("JASMINE_BATCH", "16"))
+RANK = int(os.environ.get("LOCAL_RANK", os.environ.get("RANK", "0")))
+
+
+def metadata_texts():
+    """All transcripts the model can ever see (train + validation)."""
+    texts = []
+    for name in ("metadata.csv", "metadata_val.csv"):
+        path = Path(DATA) / name
+        if not path.exists():
+            continue
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                if "|" not in line:
+                    continue
+                texts.append(line.split("|", 1)[1].strip())
+    return texts
+
+
+def is_devanagari(ch):
+    cp = ord(ch)
+    return 0x0900 <= cp <= 0x097F or 0xA8E0 <= cp <= 0xA8FF or 0x1CD0 <= cp <= 0x1CFF
+
+
+def build_char_config(texts):
+    """Explicit Devanagari-aware vocabulary from the actual corpus."""
+    chars, puncts = Counter(), Counter()
+    for t in texts:
+        for ch in t:
+            if ch.isspace() or unicodedata.category(ch).startswith("P") or ch in "|$@#&*":
+                puncts[ch] += 1
+            else:
+                chars[ch] += 1
+
+    deva = sorted([c for c in chars if is_devanagari(c)])
+    others = sorted([c for c in chars if not is_devanagari(c)])
+    punct_chars = sorted(puncts)
+    if len(deva) < 40:
+        raise SystemExit(f"STOP: only {len(deva)} Devanagari chars found — wrong metadata")
+
+    # CharactersConfig explicitly replaces Coqui's English defaults.
+    cfg = CharactersConfig(
+        characters="".join(deva + others),
+        punctuations="".join(punct_chars),
+        phonemes="",
+        pad="<PAD>",
+        eos="<EOS>",
+        bos="<BOS>",
+        blank="<BLNK>",
+        is_unique=True,
+        is_sorted=False,
+    )
+    print(
+        f"[CHAR_CONFIG] devanagari={len(deva)} other={len(others)} punctuation={len(punct_chars)} "
+        f"english_default_present={any('A' <= c <= 'z' for c in cfg.characters)}",
+        flush=True,
+    )
+    print(f"[CHAR_CONFIG] devanagari_set={''.join(deva)}", flush=True)
+    return cfg, set(deva + others + punct_chars)
+
+
+texts = metadata_texts()
+char_cfg, corpus_chars = build_char_config(texts)
 
 dataset_config = BaseDatasetConfig(
     formatter="ljspeech",
@@ -51,6 +120,7 @@ config = VitsConfig(
     epochs=1000,
     text_cleaner="basic_cleaners",
     use_phonemes=False,
+    characters=char_cfg,
     compute_input_seq_cache=True,
     print_step=50,
     print_eval=True,
@@ -64,6 +134,25 @@ config = VitsConfig(
 
 ap = AudioProcessor.init_from_config(config)
 tokenizer, config = TTSTokenizer.init_from_config(config)
+
+# ---- Proof: tokenizer vocab actually contains the Devanagari corpus ----
+vocab = set(tokenizer.characters)
+special = {config.characters.pad, config.characters.eos, config.characters.bos, config.characters.blank}
+vocab_with_special = vocab | {s for s in special if s}
+deva_in_vocab = sorted(c for c in vocab if is_devanagari(c))
+dropped = sorted(c for c in corpus_chars if c not in vocab_with_special)
+print(
+    f"[TOKENIZER_PROOF] vocab_size={len(vocab)} devanagari_in_vocab={len(deva_in_vocab)} "
+    f"corpus_chars={len(corpus_chars)} dropped={len(dropped)} "
+    f"default_english_a_z_present={len(set('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz') & vocab)}",
+    flush=True,
+)
+print(f"[TOKENIZER_PROOF] dropped_chars={''.join(dropped)!r}", flush=True)
+if dropped:
+    raise SystemExit(f"STOP: tokenizer dropped {len(dropped)} corpus characters: {''.join(dropped)!r}")
+if len(deva_in_vocab) < 40:
+    raise SystemExit("STOP: tokenizer vocabulary lacks Devanagari characters")
+
 train_samples, eval_samples = load_tts_samples(
     dataset_config,
     eval_split=True,
@@ -77,7 +166,7 @@ model = Vits(config, ap, tokenizer, speaker_manager=None)
 args = TrainerArgs(continue_path=CONTINUE or None, restore_path=None)
 print(
     f"[CONFIG] scratch=true restore_path=None continue_path={CONTINUE or 'none'} "
-    f"batch_per_gpu={BATCH} fp16=true use_phonemes=false samples={len(train_samples)}",
+    f"batch_per_gpu={BATCH} fp16=true use_phonemes=false rank={RANK} samples={len(train_samples)}",
     flush=True,
 )
 

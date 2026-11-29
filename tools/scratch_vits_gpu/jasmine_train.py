@@ -18,9 +18,7 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-# CI replaces this placeholder at push time. The repo never stores a token.
-os.environ.setdefault("JASMINE_GH_TOKEN", "__GH_TOKEN_PLACEHOLDER__")
-
+# GitHub token is read from Kaggle Secrets at runtime; never injected into code.
 WORK = Path("/kaggle/working")
 OUT = WORK / "run"
 UPLOADS = WORK / "uploads"
@@ -124,7 +122,16 @@ def print_gpu(tag):
 
 def gh_headers():
     tok = os.environ.get("JASMINE_GH_TOKEN", "")
-    if tok.startswith("__"):
+    if not tok:
+        try:
+            from kaggle_secrets import UserSecretsClient
+
+            tok = UserSecretsClient().get_secret("JASMINE_GH_TOKEN") or ""
+            say("SECRET JASMINE_GH_TOKEN read via UserSecretsClient")
+        except Exception as exc:
+            say(f"SECRET JASMINE_GH_TOKEN unavailable: {type(exc).__name__}: {str(exc)[:200]}")
+    if not tok or tok.startswith("__"):
+        say("CHECKPOINT_UPLOAD disabled: Kaggle Secret JASMINE_GH_TOKEN missing")
         return None
     return {"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"}
 
