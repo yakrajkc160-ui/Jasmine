@@ -1,5 +1,5 @@
 {
-  "id": "yakrajkc/jasmine-syspin-cpu-prep",
+  "id": "yakrajkc/jasmine-syspin-cpu-data-prep",
   "title": "Jasmine SYSPIN CPU data prep",
   "code_file": "prep.py",
   "language": "python",

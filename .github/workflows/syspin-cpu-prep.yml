@@ -35,7 +35,7 @@ jobs:
           KAGGLE_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           set -euo pipefail
-          KDIR="$RUNNER_TEMP/jasmine-syspin-cpu-prep"
+          KDIR="$RUNNER_TEMP/jasmine-syspin-cpu-data-prep"
           rm -rf "$KDIR" && mkdir -p "$KDIR"
           cp tools/syspin_cpu_prep/prep.py "$KDIR/prep.py"
           cp tools/syspin_cpu_prep/kernel-metadata.json "$KDIR/kernel-metadata.json"
@@ -55,16 +55,16 @@ jobs:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           set -euo pipefail
-          KDIR="$RUNNER_TEMP/jasmine-syspin-cpu-prep"
+          KDIR="$RUNNER_TEMP/jasmine-syspin-cpu-data-prep"
           kaggle kernels push -p "$KDIR"
-          echo "PUSHED CPU kernel yakrajkc/jasmine-syspin-cpu-prep (enable_gpu=false)"
+          echo "PUSHED CPU kernel yakrajkc/jasmine-syspin-cpu-data-prep (enable_gpu=false)"
 
       - name: Wait for CPU prep, print proof
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           set -uo pipefail
-          KERNEL="yakrajkc/jasmine-syspin-cpu-prep"
+          KERNEL="yakrajkc/jasmine-syspin-cpu-data-prep"
           for i in $(seq 1 660); do
             S=$(kaggle kernels status "$KERNEL" 2>/dev/null || true)
             echo "[$(date -u +%FT%TZ)] CPU kernel status: $S"
