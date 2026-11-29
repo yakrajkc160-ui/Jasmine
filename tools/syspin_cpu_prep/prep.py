@@ -410,6 +410,19 @@ def main():
         fh.write("HF mirror used: somu9/iisc_mono_hindi_female (CC BY 4.0, copyright Indian Institute of Science, Bengaluru)\n")
         fh.write("Recorded by a single professional female voice artist, IISc SYSPIN project, Bengaluru.\n")
 
+    with open(OUT / "dataset-metadata.json", "w", encoding="utf-8") as fh:
+        json.dump(
+            {
+                "id": DATASET_REF,
+                "title": "Jasmine SYSPIN Hindi Female CPU Prepared",
+                "licenses": [{"name": "CC BY 4.0"}],
+                "description": "SYSPIN_S1.0, IISc Bangalore, CC BY 4.0. Prepared Hindi female TTS clips from somu9/iisc_mono_hindi_female.",
+            },
+            fh,
+            indent=2,
+            ensure_ascii=False,
+        )
+
     report = {
         "status": "prepared",
         "source": "somu9/iisc_mono_hindi_female",
