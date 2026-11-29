@@ -75,7 +75,7 @@ jobs:
           JSON
           if kaggle datasets files "$SECRET_DATASET" >/dev/null 2>&1; then
             echo "Secret dataset exists; publishing new version"
-            kaggle datasets version -p "$DS_DIR" -m "update $(date -u +%FT%TZ)" --skip-options checksum
+            kaggle datasets version -p "$DS_DIR" -m "update $(date -u +%FT%TZ)"
           else
             echo "Creating private secret dataset"
             kaggle datasets create -p "$DS_DIR"
