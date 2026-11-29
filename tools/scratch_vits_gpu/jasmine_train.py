@@ -256,7 +256,14 @@ def tail_log(path, n=12):
 
 
 def main():
+    global DATA
     preflight()
+    if not (DATA / "metadata.csv").exists():
+        for p in Path("/kaggle/input").rglob("metadata.csv"):
+            if (p.parent / "wav").is_dir() and (p.parent / "dataset_report.json").exists():
+                DATA = p.parent
+                say(f"DATA_DIR_FALLBACK {DATA}")
+                break
     DATA.mkdir(parents=True, exist_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
     for name in ("metadata.csv", "metadata_val.csv", "dataset_report.json", "ATTRIBUTION.txt"):

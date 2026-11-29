@@ -8,8 +8,8 @@
   "enable_gpu": true,
   "enable_internet": true,
   "machine_shape": "NvidiaTeslaT4",
-  "dataset_sources": ["yakrajkc/jasmine-syspin-hindi-female-cpu", "yakrajkc/jasmine-runtime-secrets"],
+  "dataset_sources": ["yakrajkc/jasmine-runtime-secrets"],
   "competition_sources": [],
-  "kernel_sources": [],
+  "kernel_sources": ["yakrajkc/jasmine-syspin-cpu-data-prep"],
   "model_sources": []
 }
