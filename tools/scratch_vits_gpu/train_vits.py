@@ -19,7 +19,8 @@ from trainer import Trainer, TrainerArgs
 from TTS.tts.configs.shared_configs import BaseDatasetConfig, CharactersConfig
 from TTS.tts.configs.vits_config import VitsConfig
 from TTS.tts.datasets import load_tts_samples
-from TTS.tts.models.vits import Vits, VitsAudioConfig
+from TTS.config.shared_configs import BaseAudioConfig
+from TTS.tts.models.vits import Vits
 from TTS.tts.utils.text.tokenizer import TTSTokenizer
 from TTS.utils.audio import AudioProcessor
 
@@ -98,7 +99,7 @@ dataset_config = BaseDatasetConfig(
     language="hi",
 )
 
-audio_config = VitsAudioConfig(
+audio_config = BaseAudioConfig(
     sample_rate=22050,
     win_length=1024,
     hop_length=256,
