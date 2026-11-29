@@ -1,0 +1,15 @@
+{
+  "id": "yakrajkc/jasmine-scratch-vits-gpu",
+  "title": "Jasmine Scratch Vits Gpu",
+  "code_file": "jasmine_train.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": ["yakrajkc/jasmine-syspin-hindi-female-cpu"],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}
