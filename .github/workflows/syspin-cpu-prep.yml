@@ -1,0 +1,82 @@
+name: Jasmine TTS - SYSPIN CPU data prep
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# CPU only. No Kaggle accelerator is ever requested by this job.
+timeout-minutes: 720
+
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source (skip tracked APKs)
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.JASMINE_PAT }}
+          sparse-checkout: |
+            /*
+            !/*.apk
+            !/apk/
+          sparse-checkout-cone-mode: false
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Kaggle CLI on runner
+        run: python -m pip install -q --retries 10 kaggle
+
+      - name: Build CPU kernel (inject Kaggle token at push time)
+        env:
+          KAGGLE_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          KDIR="$RUNNER_TEMP/jasmine-syspin-cpu-prep"
+          rm -rf "$KDIR" && mkdir -p "$KDIR"
+          cp tools/syspin_cpu_prep/prep.py "$KDIR/prep.py"
+          cp tools/syspin_cpu_prep/kernel-metadata.json "$KDIR/kernel-metadata.json"
+          python - "$KDIR/prep.py" <<'PY'
+          import os, sys
+          p = sys.argv[1]
+          s = open(p, encoding="utf-8").read()
+          token = os.environ["KAGGLE_TOKEN"]
+          assert "__KAGGLE_TOKEN_PLACEHOLDER__" in s, "token placeholder missing"
+          s = s.replace("__KAGGLE_TOKEN_PLACEHOLDER__", token)
+          open(p, "w", encoding="utf-8").write(s)
+          print("injected token length:", len(token))
+          PY
+
+      - name: Push and start Kaggle CPU kernel
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          KDIR="$RUNNER_TEMP/jasmine-syspin-cpu-prep"
+          kaggle kernels push -p "$KDIR"
+          echo "PUSHED CPU kernel yakrajkc/jasmine-syspin-cpu-prep (enable_gpu=false)"
+
+      - name: Wait for CPU prep, print proof
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -uo pipefail
+          KERNEL="yakrajkc/jasmine-syspin-cpu-prep"
+          for i in $(seq 1 660); do
+            S=$(kaggle kernels status "$KERNEL" 2>/dev/null || true)
+            echo "[$(date -u +%FT%TZ)] CPU kernel status: $S"
+            case "$S" in
+              *complete*|*error*|*failed*|*cancelled*) break ;;
+            esac
+            if [ $((i % 6)) -eq 0 ]; then
+              kaggle kernels logs "$KERNEL" 2>/dev/null | tail -25 || true
+            fi
+            sleep 60
+          done
+          echo "=== FINAL KERNEL LOG ==="
+          kaggle kernels logs "$KERNEL" 2>/dev/null | tail -120 || true
+          echo "=== DONE $(date -u +%FT%TZ) ==="
