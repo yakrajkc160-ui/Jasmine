@@ -7,11 +7,10 @@ permissions:
   contents: read
 
 # CPU only. No Kaggle accelerator is ever requested by this job.
-timeout-minutes: 720
-
 jobs:
   prep:
     runs-on: ubuntu-latest
+    timeout-minutes: 720
     steps:
       - name: Checkout source (skip tracked APKs)
         uses: actions/checkout@v4
