@@ -28,12 +28,13 @@ WORK = Path("/kaggle/working")
 OUT = WORK / "syspin_prepared"
 HF_DIR = WORK / "hf_parquet"
 RAW = OUT / "wav"
-STATE = OUT / "prep_state_v2.json"
+STATE = OUT / "prep_state_v3.json"
+TRIM_DB = 60
 TARGET_SR = 22050
 REPO_ID = "somu9/iisc_mono_hindi_female"
 DATASET_REF = "yakrajkc/jasmine-syspin-hindi-female-cpu"
 TARGET_LUFS = -20.0
-MIN_SEC, MAX_SEC = 1.0, 25.0
+MIN_SEC, MAX_SEC = 1.0, 60.0
 VAL_FRAC = 0.015
 
 
@@ -203,7 +204,7 @@ def process_one(row, normalizer):
 
     # Trim and measure at the NATIVE sample rate. pyloudnorm's default filters
     # extend to ~15 kHz and fail at 22050 Hz (Nyquist 11025 Hz).
-    yt, _ = librosa.effects.trim(y, top_db=25)
+    yt, _ = librosa.effects.trim(y, top_db=TRIM_DB)
     pad = int(0.05 * sr)
     if pad:
         yt = np.pad(yt, (pad, pad))
