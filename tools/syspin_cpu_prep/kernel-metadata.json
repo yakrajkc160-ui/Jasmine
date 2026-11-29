@@ -1,12 +1,14 @@
 {
-  "title": "Jasmine SYSPIN CPU data prep",
   "id": "yakrajkc/jasmine-syspin-cpu-prep",
+  "title": "Jasmine SYSPIN CPU data prep",
+  "code_file": "prep.py",
+  "language": "python",
   "kernel_type": "script",
-  "is_private": "true",
-  "enable_gpu": "false",
-  "enable_internet": "true",
-  "keywords": "tts,hindi,syspin,prep,cpu",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_internet": true,
   "dataset_sources": [],
   "competition_sources": [],
-  "kernel_sources": []
+  "kernel_sources": [],
+  "model_sources": []
 }
