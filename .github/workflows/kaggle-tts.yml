@@ -93,37 +93,62 @@ jobs:
           cp tools/kaggle_tts/jasmine_tts_train.py "$KDIR/"
           cp tools/kaggle_tts/kernel-metadata.json "$KDIR/"
           python3 - "$KDIR/jasmine_tts_train.py" <<'PY'
-          import sys
+          import os, sys
           p = sys.argv[1]
           s = open(p).read()
-          assert 'JASMINE_BATCH_SIZE' in s and 'JASMINE_TRAIN_SECONDS' in s
-          print('kernel script bytes=', len(s))
+          old_b = 'os.environ.get("JASMINE_BATCH_SIZE", "8")'
+          old_s = 'os.environ.get("JASMINE_TRAIN_SECONDS", "18000")'
+          assert old_b in s and old_s in s, 'kernel config anchors missing'
+          s = s.replace(old_b, 'os.environ.get("JASMINE_BATCH_SIZE", "%s")' % os.environ['JASMINE_BATCH_SIZE'])
+          s = s.replace(old_s, 'os.environ.get("JASMINE_TRAIN_SECONDS", "%s")' % os.environ['JASMINE_TRAIN_SECONDS'])
+          open(p, 'w').write(s)
+          print('kernel script bytes=', len(s), 'batch=', os.environ['JASMINE_BATCH_SIZE'], 'seconds=', os.environ['JASMINE_TRAIN_SECONDS'])
           PY
           echo "KERNEL_ENV batch_size=$JASMINE_BATCH_SIZE seconds=$JASMINE_TRAIN_SECONDS"
           kaggle kernels push -p "$KDIR" --accelerator NvidiaTeslaT4 --timeout "$JASMINE_TRAIN_SECONDS"
           echo "PUSHED_KERNEL=$KERNEL"
 
-      - name: Wait for Kaggle run to finish
+      - name: Wait for Kaggle run to finish (auto-restart up to 2 times)
+        env:
+          JASMINE_TRAIN_SECONDS: ${{ inputs.train_seconds }}
         run: |
           set -u
-          for i in $(seq 1 330); do
+          KDIR="$RUNNER_TEMP/jasmine-kernel"
+          START=$(date +%s)
+          ATTEMPT=1
+          while true; do
+            NOW=$(date +%s)
+            ELAPSED=$((NOW - START))
+            if [ "$ELAPSED" -gt 20000 ]; then
+              echo "KAGGLE_STATUS=timeout elapsed=${ELAPSED}s"
+              exit 1
+            fi
             OUT=$(kaggle kernels status "$KERNEL" 2>&1 | tr '[:upper:]' '[:lower:]' || true)
-            echo "poll $i: $(echo "$OUT" | tail -n 3 | tr '\n' ' ')"
+            echo "poll attempt=$ATTEMPT elapsed=${ELAPSED}s: $(echo "$OUT" | tail -n 3 | tr '\n' ' ')"
             case "$OUT" in
-              *complete*) echo "KAGGLE_STATUS=complete"; exit 0 ;;
-              *error*|*cancel*|*fail*) echo "KAGGLE_STATUS=failed"; exit 1 ;;
+              *complete*) echo "KAGGLE_STATUS=complete attempt=$ATTEMPT"; exit 0 ;;
+              *error*|*cancel*|*fail*)
+                if [ "$ATTEMPT" -le 2 ]; then
+                  echo "KAGGLE_RESTART attempt=$ATTEMPT elapsed=${ELAPSED}s (resumes from newest published checkpoint)"
+                  sleep 30
+                  kaggle kernels push -p "$KDIR" --accelerator NvidiaTeslaT4 --timeout "$JASMINE_TRAIN_SECONDS" || true
+                  ATTEMPT=$((ATTEMPT + 1))
+                  sleep 30
+                else
+                  echo "KAGGLE_STATUS=failed attempt=$ATTEMPT"
+                  exit 1
+                fi
+                ;;
             esac
             sleep 60
           done
-          echo "KAGGLE_STATUS=timeout"
-          exit 1
 
       - name: Save Kaggle logs and proof
         if: ${{ always() }}
         run: |
           mkdir -p kaggle_logs
           kaggle kernels logs "$KERNEL" > kaggle_logs/kernel.log 2>&1 || true
-          grep -hE 'CHECKPOINT_SOURCE|Resuming from checkpoint|state load:|first missing keys|first unexpected keys|budget [0-9]+s reached|refusing to fake|KAGGLE_RUN_ERROR|DONE checkpoint' kaggle_logs/kernel.log | tail -120 || true
+          grep -hE 'CHECKPOINT_SOURCE|KAGGLE_PROGRESS|KAGGLE_HEARTBEAT|PREFLIGHT|Resuming from checkpoint|state load:|first missing keys|first unexpected keys|budget [0-9]+s reached|refusing to fake|KAGGLE_RUN_ERROR|DONE checkpoint|KAGGLE_RESTART' kaggle_logs/kernel.log | tail -150 || true
 
       - name: Fetch Kaggle sample, report and proof from GitHub release
         if: ${{ always() }}
