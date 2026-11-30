@@ -183,6 +183,12 @@ def release_info(h):
 def resume_newest(h):
     import requests
 
+    # Local nested checkpoint (same /kaggle/working after a restart) wins: no download.
+    local = newest_checkpoint()
+    if local:
+        say(f"RESUME local checkpoint found: {local}")
+        return str(checkpoint_bundle(local))
+
     info = release_info(h)
     if not info:
         return "none"
@@ -204,26 +210,56 @@ def resume_newest(h):
                 fh.write(chunk)
     with zipfile.ZipFile(target) as z:
         z.extractall(OUT)
-    say(f"RESUME checkpoint-{step} extracted to {OUT}")
-    return str(OUT)
+    ckpt = newest_checkpoint()
+    if not ckpt:
+        say(f"RESUME FAILED: no checkpoint_*.pth in checkpoint-{step}.zip")
+        return "none"
+    bundle = checkpoint_bundle(ckpt)
+    say(f"RESUME checkpoint-{step} ready at {bundle}")
+    return str(bundle)
+
+
+def checkpoint_step(p):
+    m = re.search(r"(\d+)$", p.stem if p.is_file() else p.name)
+    return int(m.group(1)) if m else -1
 
 
 def newest_checkpoint():
-    dirs = [p for p in OUT.glob("checkpoint_*") if p.is_dir()]
-    return max(dirs, key=lambda p: int(re.search(r"(\d+)$", p.name).group(1))) if dirs else None
+    files = [p for p in OUT.rglob("checkpoint_*.pth") if p.is_file()]
+    return max(files, key=checkpoint_step) if files else None
+
+
+def checkpoint_bundle(ckpt):
+    """Coqui needs a folder with config.json + checkpoint file for continue/sample."""
+    step = checkpoint_step(ckpt)
+    bundle = WORK / "bundles" / f"checkpoint-{step}"
+    bundle.mkdir(parents=True, exist_ok=True)
+    cfg = ckpt.parent / "config.json"
+    if not cfg.exists():
+        for c in OUT.rglob("config.json"):
+            cfg = c
+            break
+    if cfg.exists() and not (bundle / "config.json").exists():
+        shutil.copy2(cfg, bundle / "config.json")
+    target = bundle / ckpt.name
+    if not target.exists():
+        shutil.copy2(ckpt, target)
+    say(f"CHECKPOINT_BUNDLE {bundle} config={cfg.exists()} step={step}")
+    return bundle
 
 
 def upload_checkpoint(h, ckpt):
     import requests
 
-    step = int(re.search(r"(\d+)$", ckpt.name).group(1))
+    step = checkpoint_step(ckpt)
     info = release_info(h)
     if not info:
         return False
     UPLOADS.mkdir(parents=True, exist_ok=True)
+    bundle = checkpoint_bundle(ckpt)
     zip_path = UPLOADS / f"checkpoint-{step}.zip"
     if not zip_path.exists():
-        shutil.make_archive(str(UPLOADS / f"checkpoint-{step}"), "zip", ckpt)
+        shutil.make_archive(str(UPLOADS / f"checkpoint-{step}"), "zip", bundle)
     name = zip_path.name
     for a in info.get("assets", []):
         if a["name"] == name:
@@ -248,8 +284,9 @@ def render_samples(ckpt, step):
     if marker.exists():
         return
     say(f"SAMPLE_TRIGGER step={step} checkpoint={ckpt.name}")
+    bundle = checkpoint_bundle(ckpt)
     p = subprocess.run(
-        [sys.executable, str(WORK / "sample.py"), "--checkpoint", str(ckpt), "--out", str(SAMPLES / f"step-{step}")],
+        [sys.executable, str(WORK / "sample.py"), "--checkpoint", str(bundle), "--out", str(SAMPLES / f"step-{step}")],
         capture_output=True,
         text=True,
         timeout=1200,
@@ -260,6 +297,34 @@ def render_samples(ckpt, step):
         say(f"SAMPLE_FAILED step={step}: {(p.stderr or '')[-400:]}")
     else:
         marker.touch()
+
+
+def upload_samples(h, step):
+    import requests
+
+    if not h:
+        return
+    out = SAMPLES / f"step-{step}"
+    wavs = sorted(out.glob("*.wav")) if out.exists() else []
+    if not wavs:
+        return
+    info = release_info(h)
+    if not info:
+        return
+    for wav in wavs:
+        name = f"sample-{step}-{wav.name}"
+        for a in info.get("assets", []):
+            if a["name"] == name:
+                requests.delete(a["url"], headers=h, timeout=60)
+        url = f"https://uploads.github.com/repos/{REPO}/releases/{info['id']}/assets?name={name}"
+        with open(wav, "rb") as fh:
+            r = requests.post(
+                url,
+                headers={**h, "Content-Type": "audio/wav"},
+                data=fh,
+                timeout=600,
+            )
+        say(f"SAMPLE_UPLOAD {name} bytes={wav.stat().st_size} http={r.status_code} ok={r.status_code in (200, 201)}")
 
 
 def tail_log(path, n=12):
@@ -361,12 +426,15 @@ def main():
         if step % 5000 == 0 and step not in sampled_steps:
             sampled_steps.add(step)
             render_samples(ckpt, step)
+            upload_samples(h, step)
 
     say(f"TRAIN_EXIT code={proc.returncode}")
     rows = print_gpu("final")
     ckpt = newest_checkpoint()
     if ckpt:
-        render_samples(ckpt, int(re.search(r"(\d+)$", ckpt.name).group(1)))
+        step = checkpoint_step(ckpt)
+        render_samples(ckpt, step)
+        upload_samples(h, step)
         if h:
             upload_checkpoint(h, ckpt)
     say("=== TRAINING SESSION PROOF COMPLETE ===")
