@@ -11,6 +11,19 @@ from TTS.tts.models.vits import Vits
 from TTS.tts.utils.text.tokenizer import TTSTokenizer
 from TTS.utils.audio import AudioProcessor
 
+def _audio_processor(config):
+    """Coqui version compatibility: older releases expose init_from_config."""
+    if hasattr(AudioProcessor, "init_from_config"):
+        return AudioProcessor.init_from_config(config)
+    return AudioProcessor(config.audio)
+
+
+def _tokenizer(config):
+    if hasattr(TTSTokenizer, "init_from_config"):
+        return TTSTokenizer.init_from_config(config)
+    return TTSTokenizer(config), config
+
+
 SENTENCES = {
     "normal": "नमस्ते, मैं जैस्मिन हूँ और आज मौसम बहुत अच्छा है।",
     "question": "आप क्यों नहीं आए? क्या आप बीमार हैं?",
@@ -33,8 +46,8 @@ def main():
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     config = load_config(os.path.join(args.checkpoint, "config.json"))
-    audio_processor = AudioProcessor.init_from_config(config)
-    tokenizer, config = TTSTokenizer.init_from_config(config)
+    audio_processor = _audio_processor(config)
+    tokenizer, config = _tokenizer(config)
     model = Vits(config, audio_processor, tokenizer, speaker_manager=None)
     model.load_checkpoint(config, args.checkpoint, eval=True)
     model.cuda()
