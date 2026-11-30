@@ -37,6 +37,19 @@ def _tokenizer(config):
     return TTSTokenizer(config), config
 
 
+def _audio_processor(config):
+    """Coqui version compatibility: older releases expose init_from_config."""
+    if hasattr(AudioProcessor, "init_from_config"):
+        return AudioProcessor.init_from_config(config)
+    return AudioProcessor(config.audio)
+
+
+def _tokenizer(config):
+    if hasattr(TTSTokenizer, "init_from_config"):
+        return TTSTokenizer.init_from_config(config)
+    return TTSTokenizer(config), config
+
+
 SENTENCES = {
     "normal": "नमस्ते, मैं जैस्मिन हूँ और आज मौसम बहुत अच्छा है।",
     "question": "आप क्यों नहीं आए? क्या आप बीमार हैं?",
