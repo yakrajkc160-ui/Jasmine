@@ -133,8 +133,21 @@ config = VitsConfig(
     cudnn_benchmark=False,
 )
 
-ap = AudioProcessor.init_from_config(config)
-tokenizer, config = TTSTokenizer.init_from_config(config)
+def _audio_processor(config):
+    """Coqui version compatibility: older releases expose init_from_config."""
+    if hasattr(AudioProcessor, "init_from_config"):
+        return AudioProcessor.init_from_config(config)
+    return AudioProcessor(config.audio)
+
+
+def _tokenizer(config):
+    if hasattr(TTSTokenizer, "init_from_config"):
+        return TTSTokenizer.init_from_config(config)
+    return TTSTokenizer(config), config
+
+
+ap = _audio_processor(config)
+tokenizer, config = _tokenizer(config)
 
 # ---- Proof: tokenizer vocab actually contains the Devanagari corpus ----
 vocab = set(tokenizer.characters)
