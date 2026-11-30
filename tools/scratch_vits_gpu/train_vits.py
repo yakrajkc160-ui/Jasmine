@@ -150,7 +150,8 @@ ap = _audio_processor(config)
 tokenizer, config = _tokenizer(config)
 
 # ---- Proof: tokenizer vocab actually contains the Devanagari corpus ----
-vocab = set(tokenizer.characters)
+chars_obj = tokenizer.characters
+vocab = set(chars_obj.vocab if hasattr(chars_obj, "vocab") else chars_obj)
 special = {config.characters.pad, config.characters.eos, config.characters.bos, config.characters.blank}
 vocab_with_special = vocab | {s for s in special if s}
 deva_in_vocab = sorted(c for c in vocab if is_devanagari(c))
