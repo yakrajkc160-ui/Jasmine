@@ -133,6 +133,25 @@ config = VitsConfig(
     cudnn_benchmark=False,
 )
 
+def syspin_formatter(root_path, meta_file, **kwargs):
+    """2-column SYSPIN metadata: `wav/file.wav|Hindi text`."""
+    items = []
+    with open(os.path.join(root_path, meta_file), encoding="utf-8") as fh:
+        for line in fh:
+            cols = line.rstrip("\n").split("|", 1)
+            if len(cols) < 2 or not cols[1].strip():
+                continue
+            rel = cols[0].strip()
+            audio = rel if os.path.isabs(rel) else os.path.join(root_path, rel)
+            items.append({
+                "text": cols[1].strip(),
+                "audio_file": audio,
+                "speaker_name": "jasmine",
+                "root_path": root_path,
+            })
+    return items
+
+
 def _audio_processor(config):
     """Coqui version compatibility: older releases expose init_from_config."""
     if hasattr(AudioProcessor, "init_from_config"):
@@ -170,6 +189,7 @@ if len(deva_in_vocab) < 40:
 
 train_samples, eval_samples = load_tts_samples(
     config,
+    formatter=syspin_formatter,
     eval_split=True,
     eval_split_max_size=config.eval_split_max_size,
     eval_split_size=config.eval_split_size,
