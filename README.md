@@ -14,7 +14,7 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Stars](https://img.shields.io/github/stars/yakrajkc160-ui/Jasmine?style=for-the-badge&label=stars&color=F59E0B)](https://github.com/yakrajkc160-ui/Jasmine/stargazers)
 
-[⬇ Download](#-download) · [What she does](#-say-it--she-does-it) · [Install](#-install) · [Roadmap](ROADMAP.md)
+[⬇ Download](#-download) · [What she does](#-say-it--she-does-it) · [Install](#-install) · [Report a bug](#-something-not-working-report-it) · [Roadmap](ROADMAP.md)
 
 </div>
 
@@ -90,7 +90,7 @@ everyday tools work without it.
 | `Jasmine-v4.3.65.apk` | ~97 MB | Official ARM64 build — [latest release](https://github.com/yakrajkc160-ui/Jasmine/releases/latest) |
 | `jasmine-rootfs-arm64.zip` | 641.62 MB | Terminal environment for the built-in shell — [rootfs release](https://github.com/yakrajkc160-ui/Jasmine/releases/tag/jasmine-rootfs-arm64-20261126-v2) |
 
-➡️ **[Get the latest release](https://github.com/yakrajkc160-ui/Jasmine/releases/latest)**
+➡️ **[Get the latest release](https://github.com/yakrajkc160-ui/Jasmine/releases/latest)** · **[Direct APK download](https://github.com/yakrajkc160-ui/Jasmine/releases/latest/download/Jasmine-v4.3.65.apk)**
 
 The APK is built and published by the project owner. Install it directly, or use
 `adb install Jasmine-v4.3.65.apk`. Builds are **ARM64 only** (`arm64-v8a`) — the same architecture the
