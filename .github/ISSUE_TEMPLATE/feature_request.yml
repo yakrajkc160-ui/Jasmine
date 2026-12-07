@@ -1,0 +1,36 @@
+name: Feature request
+description: Suggest something Jasmine should do better or do at all
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an idea? Describe the task you want to get done — not just the button you want to see.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      placeholder: "I want Jasmine to ... but right now ..."
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How should it work?
+      placeholder: "I could say '...' and Jasmine would ..."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Jasmine version (optional)
+      placeholder: "4.3.65"
+    validations:
+      required: false
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else? (optional)
+      description: Screenshots, examples from other apps, or edge cases.
+    validations:
+      required: false

@@ -111,6 +111,24 @@ That’s it — say “Jasmine” and start.
 
 ---
 
+## 🐞 Something not working? Report it
+
+Jasmine is under active development, so **some features are still in beta** and may behave differently
+on different phones and Android versions. If something does not work on your device, please report it —
+every report is read, and bugs are fixed as quickly as possible.
+
+- **[Report a bug](https://github.com/yakrajkc160-ui/Jasmine/issues/new?template=bug_report.yml)** —
+  include the app version, phone model, Android version and the exact steps. Never paste API keys.
+- **[Request a feature](https://github.com/yakrajkc160-ui/Jasmine/issues/new?template=feature_request.yml)**
+- **[See open reports](https://github.com/yakrajkc160-ui/Jasmine/issues)** — you can comment on any
+  issue to add your phone model or a simple “same here”, which helps prioritise fixes.
+- **App crashed?** Attach the newest file from `Android/data/ai.jasmine/files/crash_logs`.
+
+No account or email needed beyond a GitHub login. The developer reads these reports and tries to fix
+reported problems as soon as possible.
+
+---
+
 ## 🏗 Under the hood
 
 - **Kotlin + Jetpack Compose** with a Material 3 UI.
