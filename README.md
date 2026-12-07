@@ -38,7 +38,7 @@ She is built for Indian phone habits: the whole experience — onboarding, comma
 
 | Area | Highlights |
 | --- | --- |
-| 🎙 **Natural voice** | Hindi / English / Hinglish, barge-in friendly, hands-free wake word (“Jasmine”) |
+| 🎙 **Natural voice** | Hindi / English / Hinglish, hands-free wake word (“Jasmine”), natural replies |
 | 📱 **700+ device tools** | Calls, SMS, contacts, apps, settings, volume, display, screen control, camera, alarms, calendar, files, web, calculator, converters |
 | 🧠 **Gemini brain** | Fast reasoning, tool use and multi-step tasks, with your own provider key |
 | 🎭 **Four personas** | Friendly, Girlfriend, Serious and Independent Woman — same skills, different tone |
@@ -57,12 +57,13 @@ everyday tools work without it.
 
 | File | Size | Notes |
 | --- | --- | --- |
-| `Jasmine-v4.3.65.apk` | ~97 MB | Signed release build, ARM64 — [latest release](https://github.com/yakrajkc160-ui/Jasmine/releases/latest) |
+| `Jasmine-v4.3.65.apk` | ~97 MB | Official ARM64 build — [latest release](https://github.com/yakrajkc160-ui/Jasmine/releases/latest) |
 | `jasmine-rootfs-arm64.zip` | 641.62 MB | Terminal environment for the built-in shell — [rootfs release](https://github.com/yakrajkc160-ui/Jasmine/releases/tag/jasmine-rootfs-arm64-20261126-v2) |
 
 ➡️ **[Get the latest release](https://github.com/yakrajkc160-ui/Jasmine/releases/latest)**
 
-The APK is signed by the project owner. Install it directly, or use `adb install Jasmine-v4.3.65.apk`.
+The APK is built and published by the project owner. Install it directly, or use
+`adb install Jasmine-v4.3.65.apk`.
 Builds are **ARM64 only** (`arm64-v8a`) — the same architecture the terminal environment ships for.
 
 ---
@@ -80,7 +81,7 @@ Builds are **ARM64 only** (`arm64-v8a`) — the same architecture the terminal e
 
 ## 🏗 Under the hood
 
-- **Kotlin + Jetpack Compose**, single-activity, Material 3 UI.
+- **Kotlin + Jetpack Compose** with a Material 3 UI.
 - **Provider-agnostic LLM layer** (Gemini by default) with tool calling, approvals and sandboxed execution.
 - **Local bridge** bound to localhost with a constant-time token check — no public control port.
 - **Termux-compatible terminal runtime** with a real PTY, session tabs and an embedded package bootstrap.
