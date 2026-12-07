@@ -81,6 +81,9 @@ everyday tools work without it.
 
 ## 📦 Download
 
+> **One APK. Your own key. Your phone.** No subscription, no account wall — install it, say “Jasmine”,
+> and she is ready.
+
 | File | Size | Notes |
 | --- | --- | --- |
 | `Jasmine-v4.3.65.apk` | ~97 MB | Official ARM64 build — [latest release](https://github.com/yakrajkc160-ui/Jasmine/releases/latest) |
@@ -159,3 +162,13 @@ Proprietary — © 2026 Yakraj. All rights reserved. See [LICENSE](LICENSE).
 
 Third-party components (Android Jetpack, OkHttp, Firebase, Termux libraries and packages) remain under
 their own licences.
+
+---
+
+<div align="center">
+
+**Ready to hand your phone to Jasmine?**
+
+[⬇ Download the latest APK](https://github.com/yakrajkc160-ui/Jasmine/releases/latest)
+
+</div>
