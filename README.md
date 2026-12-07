@@ -4,7 +4,7 @@
 
 **A voice-first Android assistant that speaks Hindi, English and Hinglish — and actually gets things done on your phone.**
 
-[![Latest release](https://img.shields.io/github/v/release/yakrajkc160-ui/Jasmine?style=for-the-badge&label=latest%20release&color=7C3AED)](https://github.com/yakrajkc160-ui/Jasmine/releases)
+[![Version](https://img.shields.io/badge/version-4.3.65-7C3AED?style=for-the-badge)](https://github.com/yakrajkc160-ui/Jasmine/releases)
 [![Downloads](https://img.shields.io/github/downloads/yakrajkc160-ui/Jasmine/total?style=for-the-badge&color=0EA5E9)](https://github.com/yakrajkc160-ui/Jasmine/releases)
 [![Platform](https://img.shields.io/badge/platform-Android%20ARM64-3DDC84?style=for-the-badge)](https://github.com/yakrajkc160-ui/Jasmine/releases)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org)
