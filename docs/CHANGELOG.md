@@ -7,6 +7,8 @@ Release notes for the public Android builds. Download the newest APK from the
 
 ## v4.3.65 — current
 
+[Full release notes and APK](https://github.com/yakrajkc160-ui/Jasmine/releases/tag/v4.3.65)
+
 The latest ARM64 build. Adds crash visibility and a set of fixes for markets and background work.
 
 **Fixed**

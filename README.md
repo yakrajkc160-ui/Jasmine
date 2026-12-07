@@ -8,10 +8,11 @@
 
 <br>
 
-[![Version](https://img.shields.io/badge/version-4.3.65-7C3AED?style=for-the-badge)](https://github.com/yakrajkc160-ui/Jasmine/releases)
+[![Latest release](https://img.shields.io/github/v/release/yakrajkc160-ui/Jasmine?style=for-the-badge&label=release&color=7C3AED)](https://github.com/yakrajkc160-ui/Jasmine/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/yakrajkc160-ui/Jasmine/total?style=for-the-badge&color=0EA5E9)](https://github.com/yakrajkc160-ui/Jasmine/releases)
 [![Platform](https://img.shields.io/badge/platform-Android%20ARM64-3DDC84?style=for-the-badge)](https://github.com/yakrajkc160-ui/Jasmine/releases)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Stars](https://img.shields.io/github/stars/yakrajkc160-ui/Jasmine?style=for-the-badge&label=stars&color=F59E0B)](https://github.com/yakrajkc160-ui/Jasmine/stargazers)
 
 [⬇ Download](#-download) · [What she does](#-say-it--she-does-it) · [Install](#-install) · [Roadmap](ROADMAP.md)
 
@@ -127,7 +128,8 @@ That’s it — say “Jasmine” and start.
 
 ```text
 docs/banner.svg                   repository banner
-docs/CHANGELOG.md                 release notes and recent changes
+docs/CHANGELOG.md                 recent changes
+ docs/releases/                   full release notes
 firestore.rules                   Firebase security rules
 firebase-blueprint.json           backend data model
 scripts/                          small build/maintenance helpers
@@ -169,6 +171,8 @@ their own licences.
 
 **Ready to hand your phone to Jasmine?**
 
-[⬇ Download the latest APK](https://github.com/yakrajkc160-ui/Jasmine/releases/latest)
+[⬇ Download the latest APK](https://github.com/yakrajkc160-ui/Jasmine/releases/latest) · [⭐ Star the repo](https://github.com/yakrajkc160-ui/Jasmine/stargazers)
+
+<sub>If Jasmine makes your day easier, a star helps someone else find her.</sub>
 
 </div>
