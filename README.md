@@ -13,39 +13,65 @@
 [![Platform](https://img.shields.io/badge/platform-Android%20ARM64-3DDC84?style=for-the-badge)](https://github.com/yakrajkc160-ui/Jasmine/releases)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org)
 
-[Download](#-download) · [Features](#-what-she-can-do) · [Install](#-install) · [Hindi TTS](#-hindi-female-tts) · [Dev log](docs/DEVLOG.md)
+[⬇ Download](#-download) · [What she does](#-say-it--she-does-it) · [Install](#-install) · [Roadmap](ROADMAP.md)
 
 </div>
 
 ---
 
-## 🌸 What is Jasmine?
+## 🌸 Meet Jasmine
 
-Jasmine is a native Android personal assistant — not a chat window with a voice bolted on. She listens,
-reasons with a modern LLM, and then **performs the task on the device**: dialling, messaging, opening apps,
-changing settings, reading notifications, taking a selfie, setting alarms, checking markets and more.
+Jasmine is a native Android personal assistant — not a chat window with a voice bolted on. You talk, she
+understands, and then **she does the thing on your phone**: dials the call, sends the message, opens the
+app, changes the setting, reads the notification, sets the alarm, checks the market.
 
-She is built for Indian phone habits: the whole experience — onboarding, commands and replies — works in
-**Hindi, English and Hinglish**, including mixed-language sentences like *"Jasmine, mom ko call karo"*.
+She is built for how we actually speak — full Hindi, full English, or both in one sentence:
 
-> This public repository hosts the **official release builds**, the **Hindi female TTS research pipeline**,
-> the **wake-word model** and the app's **Firebase backend schema**. The Android application source itself
-> is private.
+> *“Jasmine, mom ko call karo.”*
+> *“Alarm 6:30 baje laga do.”*
+> *“Bitcoin ka rate kya hai?”*
+
+No menus to learn. No commands to memorise. Just say it.
 
 ---
 
-## ✨ What she can do
+## 🗣 Say it — she does it
+
+| You say | She does |
+| --- | --- |
+| “Papa ko call karo” | Finds the contact and dials, hands-free |
+| “Riya ko SMS bhejo — aa rahi hoon” | Sends the message |
+| “Alarm 6:30 baje laga do” | Creates the alarm |
+| “Camera kholo” | Opens the camera |
+| “Volume 50% karo” | Sets the volume |
+| “Battery kitni hai?” | Reads battery and system info |
+| “Bitcoin ka rate kya hai?” | Pulls the live price and can set an alert |
+| “Calculator kholo” | Launches the app |
+
+…and hundreds more, across calls, messages, contacts, apps, settings, screen control, camera, alarms,
+calendar, files, media and the web.
+
+---
+
+## ✨ Why she feels different
+
+- **She finishes the task.** 700+ real device tools — not just answers, actions.
+- **She understands Hinglish.** Mixed sentences, English app names, Hindi intent.
+- **She keeps your hand off the screen.** Hands-free wake word, screen control and voice-first flows.
+- **She has a personality.** Friendly, Girlfriend, Serious and Independent Woman — same skills, different tone.
+- **She runs on your key.** Pick your provider, paste your key, choose a model. No subscription wall.
+- **She can go deep.** A built-in terminal with Claude Code, OpenCode, Codex and Antigravity agents, plus
+  470+ connectors and the MCP registry — for the days you want more than a phone assistant.
 
 | Area | Highlights |
 | --- | --- |
-| 🎙 **Natural voice** | Hindi / English / Hinglish, hands-free wake word (“Jasmine”), natural replies |
-| 📱 **700+ device tools** | Calls, SMS, contacts, apps, settings, volume, display, screen control, camera, alarms, calendar, files, web, calculator, converters |
-| 🧠 **Gemini brain** | Fast reasoning, tool use and multi-step tasks, with your own provider key |
-| 🎭 **Four personas** | Friendly, Girlfriend, Serious and Independent Woman — same skills, different tone |
-| 🛡 **Voice engine** | Intruder selfie, app lock (fingerprint / face / screen lock), AI call screening, notification reader |
-| 🔌 **Connectors & MCP** | 470+ built-in connectors plus the live MCP registry and one-command MCP servers |
-| 💻 **Built-in terminal** | Real bash on the phone — Python, Git, Node.js — with Claude Code, OpenCode, Codex and Antigravity agents |
-| 📈 **Markets hub** | Live crypto prices, watchlists and voice-driven price alerts that keep running in the background |
+| 📱 **Device control** | Calls, SMS, contacts, apps, settings, volume, display, screen control, camera, alarms, calendar, files, web, calculator, converters |
+| 🧠 **Brain** | Provider-agnostic LLM layer with tool calling, approvals and sandboxed execution |
+| 🎭 **Personas** | Friendly, Girlfriend, Serious, Independent Woman |
+| 🛡 **Security** | Intruder selfie, app lock (fingerprint / face / screen lock), AI call screening, notification reader |
+| 🔌 **Connectivity** | 470+ built-in connectors, MCP registry and one-command MCP servers |
+| 💻 **Terminal** | Real bash — Python, Git, Node.js — with coding agents on the phone |
+| 📈 **Markets** | Crypto watchlists and voice-driven price alerts that keep running in the background |
 | ⚙️ **Automation** | Auto-reply, auto-accept calls, smart-home webhooks, routines and scheduled actions |
 
 Accessibility access is optional: it unlocks full screen control, but calls, messages, media and most
@@ -63,8 +89,8 @@ everyday tools work without it.
 ➡️ **[Get the latest release](https://github.com/yakrajkc160-ui/Jasmine/releases/latest)**
 
 The APK is built and published by the project owner. Install it directly, or use
-`adb install Jasmine-v4.3.65.apk`.
-Builds are **ARM64 only** (`arm64-v8a`) — the same architecture the terminal environment ships for.
+`adb install Jasmine-v4.3.65.apk`. Builds are **ARM64 only** (`arm64-v8a`) — the same architecture the
+terminal environment ships for.
 
 ---
 
@@ -77,6 +103,8 @@ Builds are **ARM64 only** (`arm64-v8a`) — the same architecture the terminal e
 4. Grant only the permissions you actually want — microphone, notifications, contacts, accessibility, etc.
 5. Optional: download the rootfs and let Jasmine unpack the built-in terminal on first use.
 
+That’s it — say “Jasmine” and start.
+
 ---
 
 ## 🏗 Under the hood
@@ -85,50 +113,34 @@ Builds are **ARM64 only** (`arm64-v8a`) — the same architecture the terminal e
 - **Provider-agnostic LLM layer** (Gemini by default) with tool calling, approvals and sandboxed execution.
 - **Local bridge** bound to localhost with a constant-time token check — no public control port.
 - **Termux-compatible terminal runtime** with a real PTY, session tabs and an embedded package bootstrap.
+- **On-device wake word** — the “Jasmine” model and its training code are in this repo.
 - **Firebase** for optional sync: schema and security rules live in this repo (`firestore.rules`,
   `firebase-blueprint.json`).
 - **Crash logs** saved locally (`Android/data/ai.jasmine/files/crash_logs`), newest 30 kept, never uploaded.
 
 ---
 
-## 🗣 Hindi female TTS
-
-Jasmine ships a real Hindi female voice, fine-tuned from `facebook/mms-tts-hin` with **MMS-VITS** on
-roughly 80 hours of Hindi speech (RASA + SYSPIN). No simulated losses, no placeholder ONNX files.
-
-- Training and sampling code: [`tools/tts_trainer/`](tools/tts_trainer/)
-- GPU workflow: [`.github/workflows/scratch-vits-gpu.yml`](.github/workflows/scratch-vits-gpu.yml)
-- Datasets and checkpoints: published privately; weights are resumed from the newest checkpoint so
-  training accumulates across runs.
-- A short sample and the training report live in
-  [`app/src/main/assets/models/tts/`](app/src/main/assets/models/tts/).
-
-**Licence note:** derived weights inherit the non-commercial terms of `facebook/mms-tts-hin`
-(CC BY-NC 4.0) and are not for commercial use.
-
----
-
-## 📁 Repository layout
+## 📁 What’s in this repository
 
 ```text
-app/src/main/assets/models/tts/   sample audio + training report
 docs/banner.svg                   repository banner
-docs/DEVLOG.md                    chronological engineering log
+docs/CHANGELOG.md                 release notes and recent changes
 firestore.rules                   Firebase security rules
 firebase-blueprint.json           backend data model
 scripts/                          small build/maintenance helpers
-tools/tts_trainer/                Hindi female MMS-VITS fine-tune
-tools/scratch_vits_gpu/           scratch VITS training + sampling
-tools/syspin_cpu_prep/            SYSPIN dataset preparation
-tools/wakeword_trainer/           “Jasmine” wake-word model + ONNX output
+tools/wakeword_trainer/           “Jasmine” wake-word model, training code and ONNX output
+version.properties                current app version
 ```
+
+The Android application source is private. This repository hosts the **official ARM64 builds**, the
+backend schema and the wake-word model.
 
 ---
 
 ## 🗺 Roadmap
 
-Shipped and planned work is summarised in [ROADMAP.md](ROADMAP.md). Detailed, dated engineering notes
-live in [docs/DEVLOG.md](docs/DEVLOG.md).
+Shipped and planned work is summarised in [ROADMAP.md](ROADMAP.md). Recent release notes live in
+[docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ---
 
@@ -145,5 +157,5 @@ live in [docs/DEVLOG.md](docs/DEVLOG.md).
 
 Proprietary — © 2026 Yakraj. All rights reserved. See [LICENSE](LICENSE).
 
-Third-party components (Android Jetpack, OkHttp, Firebase, Termux libraries and packages, model weights)
-remain under their own licences.
+Third-party components (Android Jetpack, OkHttp, Firebase, Termux libraries and packages) remain under
+their own licences.

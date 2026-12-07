@@ -1,7 +1,7 @@
 # Jasmine — Roadmap
 
 Where Jasmine is today and what is being worked on next. This is an indicative plan, not a
-commitment to dates. Build-by-build engineering notes live in [docs/DEVLOG.md](docs/DEVLOG.md).
+commitment to dates. Release-by-release notes live in [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ---
 
@@ -12,21 +12,19 @@ commitment to dates. Build-by-build engineering notes live in [docs/DEVLOG.md](d
   calendar, files, media, web and more.
 - **Four personas** (Friendly, Girlfriend, Serious, Independent Woman) on a provider-agnostic
   LLM layer with tool approvals and a localhost-only control bridge.
-- **Voice engine** — intruder selfie, app lock, AI call screening and notification reader.
+- **Security tools** — intruder selfie, app lock, AI call screening and notification reader.
 - **470+ connectors** and a live MCP registry, with per-agent MCP sync.
 - **Built-in terminal** — real bash, Python, Git and Node.js on the phone, plus Claude Code,
   OpenCode, Codex and Antigravity agents.
 - **Markets hub** — watchlists and voice-driven price alerts that survive restarts and keep
   checking in the background.
-- **Hindi female TTS** — real MMS-VITS fine-tune with resumable GPU training runs.
 - **Local crash logs** with version, device and full stack trace (newest 30 kept).
 
 ---
 
 ## 🚧 Next
 
-- **Voice quality** — finish the Hindi female fine-tune, export an offline ONNX voice and use it
-  as a fallback when the network is unavailable.
+- **Speed** — faster first response and smoother long conversations.
 - **Wake word** — lower battery use and better recall for different microphones and accents.
 - **Screen control** — wider coverage across OEM skins and Android versions.
 - **MCP** — a browsable marketplace plus first-class browser, terminal and Android bridges.
@@ -37,8 +35,8 @@ commitment to dates. Build-by-build engineering notes live in [docs/DEVLOG.md](d
 
 ## 🔭 Exploring
 
-- More Indian languages, starting with the languages most requested by users.
-- A fully on-device brain fallback for offline use.
+- More Indian languages, starting with the ones users request most.
+- A fully on-device fallback for offline use.
 - Tablet and foldable layouts.
 
 ---
