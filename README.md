@@ -1,8 +1,12 @@
 <div align="center">
 
-# Jasmine 🌸
+<img src="docs/banner.svg" alt="Jasmine — voice-first Android assistant for Hindi, English and Hinglish" width="100%">
 
-**A voice-first Android assistant that speaks Hindi, English and Hinglish — and actually gets things done on your phone.**
+<br>
+
+**She speaks Hindi, English and Hinglish — and actually gets things done on your phone.**
+
+<br>
 
 [![Version](https://img.shields.io/badge/version-4.3.65-7C3AED?style=for-the-badge)](https://github.com/yakrajkc160-ui/Jasmine/releases)
 [![Downloads](https://img.shields.io/github/downloads/yakrajkc160-ui/Jasmine/total?style=for-the-badge&color=0EA5E9)](https://github.com/yakrajkc160-ui/Jasmine/releases)
@@ -107,6 +111,7 @@ roughly 80 hours of Hindi speech (RASA + SYSPIN). No simulated losses, no placeh
 
 ```text
 app/src/main/assets/models/tts/   sample audio + training report
+docs/banner.svg                   repository banner
 docs/DEVLOG.md                    chronological engineering log
 firestore.rules                   Firebase security rules
 firebase-blueprint.json           backend data model

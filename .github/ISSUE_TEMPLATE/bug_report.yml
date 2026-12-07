@@ -1,0 +1,54 @@
+name: Bug report
+description: Something in Jasmine is not working as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve Jasmine. Please fill in as much as you can — version and device
+        details make bugs much faster to fix.
+  - type: input
+    id: version
+    attributes:
+      label: Jasmine version
+      description: Shown at the top of Settings, or the APK file name.
+      placeholder: "4.3.65"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone and Android version
+      placeholder: "Pixel 7, Android 15 (arm64-v8a)"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Say ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: If the app crashed, attach the latest file from Android/data/ai.jasmine/files/crash_logs.
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots, screen recordings or logs. Do not paste API keys or tokens.
+    validations:
+      required: false
