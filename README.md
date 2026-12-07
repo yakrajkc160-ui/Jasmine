@@ -129,7 +129,7 @@ That’s it — say “Jasmine” and start.
 ```text
 docs/banner.svg                   repository banner
 docs/CHANGELOG.md                 recent changes
- docs/releases/                   full release notes
+docs/releases/                    full release notes
 firestore.rules                   Firebase security rules
 firebase-blueprint.json           backend data model
 scripts/                          small build/maintenance helpers
