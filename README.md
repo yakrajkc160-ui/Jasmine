@@ -74,6 +74,7 @@ calendar, files, media and the web.
 | 💻 **Terminal** | Real bash — Python, Git, Node.js — with coding agents on the phone |
 | 📈 **Markets** | Crypto watchlists and voice-driven price alerts that keep running in the background |
 | ⚙️ **Automation** | Auto-reply, auto-accept calls, smart-home webhooks, routines and scheduled actions |
+| 🩺 **Self-check** | Built-in App Tester: 25 safe checks, full auto screen walk, Hindi report you can copy or share |
 
 Accessibility access is optional: it unlocks full screen control, but calls, messages, media and most
 everyday tools work without it.
@@ -87,13 +88,13 @@ everyday tools work without it.
 
 | File | Size | Notes |
 | --- | --- | --- |
-| `Jasmine-v4.3.65.apk` | ~97 MB | Official ARM64 build — [latest release](https://github.com/yakrajkc160-ui/Jasmine/releases/latest) |
+| `Jasmine-v4.3.66.apk` | ~97 MB | Official ARM64 build — [latest release](https://github.com/yakrajkc160-ui/Jasmine/releases/latest) |
 | `jasmine-rootfs-arm64.zip` | 641.62 MB | Terminal environment for the built-in shell — [rootfs release](https://github.com/yakrajkc160-ui/Jasmine/releases/tag/jasmine-rootfs-arm64-20261126-v2) |
 
-➡️ **[Get the latest release](https://github.com/yakrajkc160-ui/Jasmine/releases/latest)** · **[Direct APK download](https://github.com/yakrajkc160-ui/Jasmine/releases/latest/download/Jasmine-v4.3.65.apk)**
+➡️ **[Get the latest release](https://github.com/yakrajkc160-ui/Jasmine/releases/latest)** · **[Direct APK download](https://github.com/yakrajkc160-ui/Jasmine/releases/latest/download/Jasmine-v4.3.66.apk)**
 
 The APK is built and published by the project owner. Install it directly, or use
-`adb install Jasmine-v4.3.65.apk`. Builds are **ARM64 only** (`arm64-v8a`) — the same architecture the
+`adb install Jasmine-v4.3.66.apk`. Builds are **ARM64 only** (`arm64-v8a`) — the same architecture the
 terminal environment ships for.
 
 ---

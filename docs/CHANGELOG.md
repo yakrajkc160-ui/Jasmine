@@ -5,7 +5,40 @@ Release notes for the public Android builds. Download the newest APK from the
 
 ---
 
-## v4.3.65 — current
+## v4.3.66 — current
+
+[Full release notes and APK](https://github.com/yakrajkc160-ui/Jasmine/releases/tag/v4.3.66)
+
+The latest ARM64 build. Adds **App Tester** — a built-in health check for the phone and the app.
+
+**New**
+- **Settings → App Tester:** one tap runs 25 safe, read-only checks — storage, RAM, battery
+  optimisation, overlay, exact alarms, 8 permissions, accessibility, notification reader, speech
+  recognition, internet, provider key accepted by Google, live market price, database, local bridge,
+  price alerts and crash log. Each result shows PASS / WARN / FAIL with a plain-language reason.
+- **“Poora app auto-test”:** opens every tab and about 45 screens by itself, presses up to 8 safe
+  buttons per screen, and flags crashes, freezes, screens that do not open and error lines in logcat.
+  If the app crashes, the walk is saved and continues after relaunch.
+- **Hindi report:** total result first, then what is broken with “क्या हुआ” and “क्या करें”, then what
+  works, then crash details. Copy or share it as plain text — no tables or markup.
+- **Deeper checks:** AI answer, 13 read-only device tools, terminal command, speech engine, Live
+  connection setup, trading maths, phone security, app structure, memory and thread counts, and a
+  comparison with the previous run.
+- **Nightly check** around 3 AM with a morning notification, plus warning screenshots on Android 11+.
+
+**Improved**
+- Crash logger now writes to the folder the in-app health check already reads, so crash alerts
+  actually fire; a second copy stays in `crash_logs` for file managers.
+- Steps before a crash (last 20 screens and button presses) are saved in every crash file.
+- Voice Test is now reachable from a button inside App Tester.
+
+**Safety**
+- App Tester never deletes, trades, calls, sends, saves, confirms, starts, stops or shares. It is
+  read-only by design.
+
+---
+
+## v4.3.65
 
 [Full release notes and APK](https://github.com/yakrajkc160-ui/Jasmine/releases/tag/v4.3.65)
 
